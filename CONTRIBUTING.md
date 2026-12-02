@@ -24,7 +24,7 @@ Hold ændringerne små og afgrænsede. Én ting pr. pull request er nemmest at g
 
 ## Rettigheder
 
-Ved at sende en ændring giver I DigitalViden ApS ret til at bruge, ændre og udgive den, også under andre licenser, jf. punkt 6 i [licensen](LICENSE). Ændringen udgives derefter for alle under Talt Offentlig Licens.
+Ved at sende en ændring giver I DigitalViden ApS ret til at bruge, ændre og udgive den, også under andre licenser, jf. punkt 6 i [licensen](LICENSE). I indestår samtidig for, at I har ret til at give den ret, også på jeres arbejdsgivers vegne. Ændringen udgives derefter for alle under Talt Offentlig Licens.
 
 ## Udgivelser
 

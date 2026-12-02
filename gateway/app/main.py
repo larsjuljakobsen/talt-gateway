@@ -20,6 +20,14 @@ from .store import Store
 
 VERSION = "0.1.0"
 NOTICE = "Bygget på Talt fra DigitalViden ApS"
+# AI-forordningens artikel 50: brugeren skal vide, at det er AI, og svarene mærkes maskinlæsbart.
+AI_NOTICE = ("Talt bruger kunstig intelligens (AI) til at lave tale om til tekst og rense den sprogligt. "
+             "Læs altid teksten igennem, før du bruger den. Du har ansvaret for teksten.")
+
+
+def ai_mark(kind: str) -> dict:
+    """kind: transcription, cleanup, rewrite eller summary. generated=True, når modellen har skrevet teksten om."""
+    return {"system": "Talt Gateway", "kind": kind, "generated": kind in ("rewrite", "summary")}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 LANG_RE = re.compile(r"^[a-z]{2,4}$")
 MAX_AUDIO = 40_000_000
@@ -89,7 +97,7 @@ async def client_config(req: Request):
     cfg = store.settings()
     styles = [s for s in BUILTIN_STYLES if s["id"] in (cfg.get("styles_enabled") or [])]
     styles += [{"id": f"custom:{s['id']}", "name": s.get("name") or s["id"]} for s in cfg.get("custom_styles") or [] if s.get("id")]
-    return {"ok": True, "version": VERSION, "notice": NOTICE, "branding": cfg["branding"], "styles": styles,
+    return {"ok": True, "version": VERSION, "notice": NOTICE, "ai_notice": AI_NOTICE, "branding": cfg["branding"], "styles": styles,
             "default_language": cfg["default_language"], "max_dictation_seconds": cfg["max_dictation_seconds"],
             "chunking": True}
 
@@ -158,11 +166,11 @@ async def transcribe(req: Request, cfg: dict, user, t0: float):
             r = await backends.llm(cfg, rewrite_prompt(spoken), f"Instruktion: {instruction}\n\nMarkeret tekst:\n<<<\n{selection}\n>>>", 8000)
             out = r["text"]
         store.count("rewrite", audio, ms=int((time.time() - t0) * 1000))
-        return {"ok": True, "text": out, "instruction": instruction, "language": s["language"], "ms": int((time.time() - t0) * 1000)}
+        return {"ok": True, "text": out, "instruction": instruction, "ai": ai_mark("rewrite"), "language": s["language"], "ms": int((time.time() - t0) * 1000)}
     style, instr = resolve_style(cfg, mode, personal)
     c = await clean_text(cfg, s["text"], style, spoken, vocab, instr)
     store.count("segment" if style == "segment" else "dictation", audio, raw_fallback=c["raw_fallback"], ms=int((time.time() - t0) * 1000))
-    return {"ok": True, "text": c["text"], "language": s["language"], "ms": int((time.time() - t0) * 1000)}
+    return {"ok": True, "text": c["text"], "ai": ai_mark("cleanup"), "language": s["language"], "ms": int((time.time() - t0) * 1000)}
 
 
 async def stt_chunk(req: Request, cfg: dict, user, t0: float):
@@ -190,7 +198,7 @@ async def stt_chunk(req: Request, cfg: dict, user, t0: float):
         spoken = s["language"] or cfg["default_language"]
     store.add_chunk(sid, seq, user.owner, max(dur, s["end"], 1.0))
     store.count("chunk", max(dur, s["end"]), ms=int((time.time() - t0) * 1000))
-    return {"ok": True, "text": s["text"], "spoken": spoken, "language": s["language"], "ms": int((time.time() - t0) * 1000)}
+    return {"ok": True, "text": s["text"], "spoken": spoken, "ai": ai_mark("transcription"), "language": s["language"], "ms": int((time.time() - t0) * 1000)}
 
 
 async def finish(req: Request, cfg: dict, user, t0: float):
@@ -214,11 +222,11 @@ async def finish(req: Request, cfg: dict, user, t0: float):
     if selection.strip():
         r = await backends.llm(cfg, rewrite_prompt(spoken), f"Instruktion: {raw}\n\nMarkeret tekst:\n<<<\n{selection}\n>>>", 8000)
         store.count("rewrite", 0, ms=int((time.time() - t0) * 1000))
-        return {"ok": True, "text": r["text"], "language": spoken, "ms": int((time.time() - t0) * 1000)}
+        return {"ok": True, "text": r["text"], "ai": ai_mark("rewrite"), "language": spoken, "ms": int((time.time() - t0) * 1000)}
     style, instr = resolve_style(cfg, mode, personal)
     c = await clean_text(cfg, raw, style, spoken, vocab, instr)
     store.count("dictation", 0, raw_fallback=c["raw_fallback"], ms=int((time.time() - t0) * 1000))
-    return {"ok": True, "text": c["text"], "language": spoken, "ms": int((time.time() - t0) * 1000)}
+    return {"ok": True, "text": c["text"], "ai": ai_mark("cleanup"), "language": spoken, "ms": int((time.time() - t0) * 1000)}
 
 
 async def rewrite(req: Request, cfg: dict, user, t0: float):
@@ -230,7 +238,7 @@ async def rewrite(req: Request, cfg: dict, user, t0: float):
     r = await backends.llm(cfg, rewrite_prompt(lang_of(b.get("lang"), cfg["default_language"])),
                            f"Instruktion: {instruction}\n\nMarkeret tekst:\n<<<\n{text}\n>>>", 8000)
     store.count("rewrite", ms=int((time.time() - t0) * 1000))
-    return {"ok": True, "text": r["text"]}
+    return {"ok": True, "text": r["text"], "ai": ai_mark("rewrite")}
 
 
 async def condense(req: Request, cfg: dict, user, t0: float):
@@ -243,7 +251,7 @@ async def condense(req: Request, cfg: dict, user, t0: float):
     r = await backends.llm(cfg, condense_prompt(lang), f"Transskription{f' ({title})' if title else ''}:\n<<<\n{text}\n>>>",
                            16000, timeout=cfg.get("llm_timeout", 90) * 4, model=cfg.get("condense_model") or None)
     store.count("condense", ms=int((time.time() - t0) * 1000))
-    return {"ok": True, "text": r["text"], "model": r["model"]}
+    return {"ok": True, "text": r["text"], "model": r["model"], "ai": ai_mark("summary")}
 
 
 # ---------- styringsmodul ----------

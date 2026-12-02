@@ -2,7 +2,7 @@
 
 Hold en tast nede, tal, og slip. Den rensede tekst står der, hvor markøren er, i alle programmer. Appen taler med organisationens egen [Talt Gateway](../gateway) og logger ind med Windows-kontoen (Entra ID), så brugeren ikke ser et login.
 
-Bygget på Talt fra DigitalViden ApS. Talt Offentlig Licens 1.0.
+Bygget på Talt fra DigitalViden ApS. Talt Offentlig Licens.
 
 ## Sådan bruges den
 

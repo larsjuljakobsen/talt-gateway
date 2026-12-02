@@ -71,6 +71,8 @@ Samme handlinger som Talts egen server, så appen kun skal have en anden adresse
 
 Lange dikteringer sendes i bidder til `stt`, mens brugeren taler, og renses samlet i `finish`, når brugeren er færdig. Så kommer teksten hurtigt, også efter flere minutters tale. Bidderne er bundet til den bruger, der sendte dem.
 
+Alle svar med tekst har feltet `ai` med `kind` (`transcription`, `cleanup`, `rewrite` eller `summary`) og `generated`, som er `true`, når sprogmodellen har skrevet teksten om. Det er den maskinlæsbare mærkning efter AI-forordningens artikel 50, se [AI-FORORDNINGEN.md](../AI-FORORDNINGEN.md). `GET /api/config` har `ai_notice`, som appen viser brugeren.
+
 Fejl har formen `{error, code}`: `auth` (401), `role` (403), `bad_chunk` (400), `too_long` (413), `backend` (502).
 
 Interaktiv dokumentation: `/api/docs`.
@@ -103,4 +105,4 @@ AUTH_MODE=none DATA_PATH=./dev.db STT_URL=http://localhost:8000/v1 LLM_URL=http:
 
 ## Licens
 
-Talt Offentlig Licens 1.0: offentlige myndigheder, offentlige virksomheder og overvejende offentligt finansierede institutioner i EU og EØS må bruge, ændre, videreudvikle og dele Talt gratis. Ingen må sælge Talt eller bygge det ind i kommercielle produkter uden en kommerciel licens fra DigitalViden. Teksten "Bygget på Talt fra DigitalViden ApS" skal blive stående. Se `LICENSE`.
+Talt Offentlig Licens 1.1. Alle må læse kildekoden. Brug i drift kræver, at organisationen er berettiget: offentlige myndigheder, offentlige virksomheder (fx statslige og kommunale selskaber inden for transport, energi og forsyning) og overvejende offentligt finansierede institutioner i EU og EØS. De må bruge, ændre, videreudvikle og dele Talt gratis, og retten er varig. Leverandører må drive Talt for dem, også som hostet tjeneste. Ingen må sælge Talt eller bygge det ind i produkter til andre. Den, der tager Talt i brug, overtager ansvaret for den i sin egen drift. Teksten "Bygget på Talt fra DigitalViden ApS" skal blive stående. Se `LICENSE`.

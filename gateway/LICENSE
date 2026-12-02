@@ -1,47 +1,56 @@
-Talt Offentlig Licens 1.0
-UDKAST TIL JURIDISK GENNEMGANG, 30. november 2026
+Talt Offentlig Licens 1.1
+2. december 2026
 
-Licensgiver: Digital Viden ApS (CVR 45113663), Danmark ("DigitalViden").
-Softwaren: Talt, herunder Talt Gateway, Talt-apps, kildekode, dokumentation og senere versioner, som licensgiveren udgiver under denne licens.
+Licensgiver: Digital Viden ApS (CVR 45113663), Danmark ("licensgiveren").
+
+Softwaren: kildekode, programmer, pakker og dokumentation i repoet github.com/larsjuljakobsen/talt-gateway (Talt Gateway og Talt til Windows) og andre udgaver, som licensgiveren udtrykkeligt udgiver under denne licens. Talt til iPhone, Talt til Mac og licensgiverens egen tjeneste er ikke omfattet.
+
+Alle må læse kildekoden. At installere, bruge, ændre eller give softwaren videre kræver, at man er berettiget efter punkt 1 eller leverandør efter punkt 3. Den, der gør det, accepterer vilkårene. Softwaren er ikke open source: kildekoden er tilgængelig på de vilkår, der står her.
 
 1. Berettigede
 Licensen gives til:
 a) ordregivende myndigheder i EU og EØS, dvs. stat, regioner, kommuner og offentligretlige organer som defineret i direktiv 2014/24/EU, artikel 2, og sammenslutninger af dem;
-b) offentlige virksomheder, hvor offentlige myndigheder direkte eller indirekte har bestemmende indflydelse gennem ejerskab, kapitalandel eller vedtægter, jf. direktiv 2014/25/EU, artikel 4;
+b) offentlige virksomheder, hvor offentlige myndigheder direkte eller indirekte har bestemmende indflydelse gennem ejerskab, kapitalandel eller vedtægter, jf. direktiv 2014/25/EU, artikel 4, fx statslige og kommunale selskaber inden for transport, energi og forsyning;
 c) institutioner, der får mere end halvdelen af deres finansiering fra offentlige myndigheder.
+Er der tvivl, kan licensgiveren bekræfte skriftligt, om en organisation er berettiget.
 
 2. Rettigheder
 Berettigede må uden betaling:
-a) bruge softwaren i ubegrænset omfang til egne opgaver;
+a) bruge softwaren i ubegrænset omfang i deres egen virksomhed og opgaveløsning, også når de driver forretning;
 b) kopiere, ændre og videreudvikle softwaren;
 c) give softwaren videre til andre berettigede, med eller uden ændringer;
 d) bruge eget navn, logo og egne farver på softwaren.
+Retten er varig og ikke-eksklusiv. Licensgiveren kan ikke opsige den, så længe vilkårene overholdes.
 
-3. Leverandører
-En leverandør må installere, drive, tilpasse og videreudvikle softwaren for en berettiget og tage betaling for sit arbejde. Leverandøren må ikke tage betaling for selve softwaren, bruge den for andre end berettigede eller bygge den ind i egne produkter eller tjenester.
+3. Leverandører og fælles drift
+En leverandør må installere, drive, tilpasse og videreudvikle softwaren for berettigede, også som hostet tjeneste for en eller flere berettigede, og tage betaling for sit arbejde og for driften. Berettigede må drive softwaren for hinanden og dele udgifterne. Ingen må tage betaling for selve softwaren eller for retten til at bruge den.
 
-4. Forbud mod kommerciel brug
+4. Forbud mod salg og kommerciel udnyttelse
 Uden skriftlig kommerciel licens fra licensgiveren må ingen:
 a) sælge, udleje, licensere eller på anden måde tage betaling for softwaren eller dele af den;
-b) bygge softwaren eller dele af den ind i kommercielle produkter eller tjenester;
+b) bygge softwaren eller dele af den ind i produkter eller tjenester, der udbydes til andre end berettigede;
 c) drive softwaren som tjeneste for andre end berettigede.
+Forbuddet begrænser ikke en berettigets egen brug efter punkt 2.
 
-5. Videregivelse
-Softwaren og ændrede udgaver må kun gives videre under denne licens og sammen med kildekoden. Teksten "Bygget på Talt fra DigitalViden ApS" skal bevares i appens Om-side og i styringsmodulet. Navnet "Talt" og licensgiverens navn må ikke bruges som modtagerens eget produktnavn uden aftale.
+5. Videregivelse og navn
+Softwaren og ændrede udgaver må kun gives videre under denne licens og sammen med kildekoden. Teksten "Bygget på Talt fra DigitalViden ApS" skal bevares i appens Om-side og i styringsmodulet. Uændrede udgaver hedder Talt. Berettigede må kalde deres egne tilpassede udgaver, hvad de vil. En tilpasset udgave må ikke fremstå som udgivet af licensgiveren.
 
 6. Bidrag
-Den, der giver en ændring videre eller sender den til licensgiveren, giver licensgiveren en vederlagsfri, varig og ikke-eksklusiv ret til at bruge, ændre og udgive ændringen, også under andre licenser.
+Den, der sender en ændring til licensgiveren, fx som pull request, eller offentliggør en ændret udgave, giver licensgiveren en vederlagsfri, varig, uigenkaldelig og ikke-eksklusiv ret til at bruge, ændre, udgive og videregive ændringen, også under andre licenser. Bidragyderen indestår for at have ret til at give denne ret, også på sin arbejdsgivers vegne.
 
 7. Tredjepartskomponenter
-Modeller og komponenter fra andre (fx talemodeller, sprogmodeller og biblioteker) er omfattet af deres egne licenser.
+Modeller og komponenter fra andre (fx talemodeller, sprogmodeller og biblioteker) er omfattet af deres egne licenser. Se THIRD-PARTY-NOTICES.md.
 
-8. Ingen garanti og intet ansvar
-Softwaren leveres, som den er, uden nogen form for garanti. Licensgiveren er ikke ansvarlig for tab som følge af brugen, i det omfang loven tillader det.
+8. Ansvar
+Softwaren leveres, som den er, uden garanti, support eller pligt til opdateringer. Den, der tager softwaren i brug, overtager ansvaret for den i sin egen drift. Det gælder drift, sikkerhed, valg af modeller, behandling af personoplysninger, pligterne som idriftsætter efter EU's AI-forordning og kontrol af den tekst, softwaren danner, før teksten bruges. Licenstageren er ansvarlig over for sine egne brugere og over for tredjemand og holder licensgiveren skadesløs for krav, der udspringer af licenstagerens brug. Licensgiveren er ikke ansvarlig for tab som følge af brugen, medmindre tabet skyldes forsæt eller grov uagtsomhed hos licensgiveren, eller ansvaret følger af ufravigelig lov.
 
-9. Ophør
+9. Versioner
+Licensgiveren kan udgive nye versioner af softwaren under andre vilkår. Det ændrer ikke retten til versioner, der allerede er udgivet under denne licens.
+
+10. Ophør
 Overtræder en licenstager vilkårene, ophører retten. Retten genoprettes, hvis overtrædelsen er bragt til ophør senest 30 dage efter skriftligt påkrav fra licensgiveren.
 
-10. Lovvalg og værneting
-Licensen er underlagt dansk ret. Tvister afgøres ved de danske domstole med licensgiverens hjemting som værneting.
+11. Lovvalg, værneting og sprog
+Licensen er underlagt dansk ret. Tvister afgøres ved de danske domstole med licensgiverens hjemting som værneting. Den danske tekst gælder. Oversættelser er vejledende.
 
 Kommerciel licens: kontakt@digitalviden.nu

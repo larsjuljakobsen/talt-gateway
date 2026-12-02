@@ -17,7 +17,7 @@
     <Version>0.1.0</Version>
     <Company>Digital Viden ApS</Company>
     <Product>Talt</Product>
-    <Copyright>Digital Viden ApS. Talt Offentlig Licens 1.0</Copyright>
+    <Copyright>Digital Viden ApS. Talt Offentlig Licens</Copyright>
     <Description>Diktering med organisationens egne modeller</Description>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>da;en</SatelliteResourceLanguages>

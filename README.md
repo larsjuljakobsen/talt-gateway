@@ -4,6 +4,20 @@ Diktering med organisationens egne modeller. Brugeren holder en tast nede, taler
 
 Gratis for offentlige myndigheder og offentlige virksomheder i EU og EØS under [Talt Offentlig Licens](LICENSE).
 
+## Hvem må hvad
+
+| | |
+|---|---|
+| **Læse kildekoden** | Alle. I må også lave en kopi (fork) på GitHub for at sende forbedringer. |
+| **Bruge Talt i drift** | Kun berettigede: offentlige myndigheder (stat, regioner, kommuner og offentligretlige organer), offentlige virksomheder som fx DSB og Energinet, og institutioner, der overvejende er offentligt finansieret, i EU og EØS. Det gælder også, når de driver forretning. |
+| **Ændre og dele** | Berettigede må ændre Talt, kalde deres tilpassede udgave, hvad de vil, og give den videre til andre berettigede. Retten er varig. |
+| **Leverandører** | Må installere, drive og tilpasse Talt for berettigede, også som hostet tjeneste for flere, og tage betaling for arbejde og drift. |
+| **Ikke tilladt** | At sælge Talt, tage betaling for selve softwaren eller bygge den ind i produkter og tjenester til andre end berettigede. Det kræver en kommerciel licens: kontakt@digitalviden.nu |
+| **AI-forordningen** | Organisationen er idriftsætter og giver brugerne [vejledningen](docs/til-brugerne.md). Se [AI-FORORDNINGEN.md](AI-FORORDNINGEN.md). |
+| **Ansvar** | Den organisation, der tager Talt i brug, overtager ansvaret for den i sin egen drift: sikkerhed, modeller, personoplysninger og kontrol af den tekst, Talt danner. |
+
+Talt er ikke open source. Kildekoden er tilgængelig på vilkårene i [licensen](LICENSE), som er den tekst, der gælder.
+
 ```
 Talt til Windows  ──  Entra ID-login  ──>  Talt Gateway (Docker)
                                              ├── tale til tekst: jeres model (Whisper, Røst, Hviske ...)
@@ -43,6 +57,13 @@ docker compose exec ollama ollama pull gemma4:26b
 
 Mere i [gateway/README.md](gateway/README.md).
 
+## AI-forordningen
+
+Talt er et AI-system med begrænset risiko efter EU's AI-forordning. DigitalViden er udbyder, og organisationen, der tager Talt i brug, er idriftsætter. Appen fortæller brugeren, at teksten er lavet med AI og skal læses igennem, og gatewayen mærker sine svar maskinlæsbart.
+
+- [Talt og EU's AI-forordning](AI-FORORDNINGEN.md): klassificering, hvad vi har gjort, og tjekliste til jer.
+- [Sådan bruger du Talt](docs/til-brugerne.md): vejledningen, I giver brugerne. Den dækker kravet om AI-færdigheder.
+
 ## Opdateringer
 
 - **Gatewayen:** `docker compose pull && docker compose up -d`. Nye udgaver får et versionsnummer (fx `v0.2.0`) under [Releases](https://github.com/larsjuljakobsen/talt-gateway/releases). Vil I styre opdateringerne selv, så skriv versionen i stedet for `latest` i `docker-compose.yml`.
@@ -58,6 +79,6 @@ Mere i [gateway/README.md](gateway/README.md).
 
 ## In English
 
-Talt lets users dictate into any Windows application using the organisation's own speech recognition and language models. Audio and text are only sent to the organisation's own Talt Gateway and are never stored. Free for public authorities and publicly owned companies in the EU and EEA under the Talt Public Licence (Danish text in `LICENSE`). Quick start: run `gateway/docker-compose.yml`, open `/admin`, point the two OpenAI-compatible connections to your models, register the app in Entra ID (`gateway/docs/entra.md`), and deploy the Windows app from the Microsoft Store or build your own MSIX. Issues and pull requests are welcome.
+Talt lets users dictate into any Windows application using the organisation's own speech recognition and language models. Audio and text are only sent to the organisation's own Talt Gateway and are never stored. Anyone may read the source code. Use in production is limited to public authorities, publicly owned companies and predominantly publicly funded institutions in the EU and EEA, free of charge under the Talt Public Licence (the Danish text in `LICENSE` governs). Talt is source-available, not open source. Quick start: run `gateway/docker-compose.yml`, open `/admin`, point the two OpenAI-compatible connections to your models, register the app in Entra ID (`gateway/docs/entra.md`), and deploy the Windows app from the Microsoft Store or build your own MSIX. Issues and pull requests are welcome.
 
 Bygget på Talt fra DigitalViden ApS · https://digitalviden.nu/apps/talt

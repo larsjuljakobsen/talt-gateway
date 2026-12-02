@@ -77,8 +77,8 @@ public sealed class SettingsWindow : Window
     {
         var c = _app.Config;
         var v = typeof(SettingsWindow).Assembly.GetName().Version;
-        return $"{c?.Branding.ProductName ?? "Talt"} til Windows {v?.ToString(3)}" +
-               (c is null ? "" : $" · server {c.Version}") + $"\n{c?.Notice ?? "Bygget på Talt fra DigitalViden ApS"} · Talt Offentlig Licens 1.0" +
+        return $"{c?.AiNotice ?? ClientConfig.DefaultAiNotice}\n\n{c?.Branding.ProductName ?? "Talt"} til Windows {v?.ToString(3)}" +
+               (c is null ? "" : $" · server {c.Version}") + $"\n{c?.Notice ?? "Bygget på Talt fra DigitalViden ApS"} · Talt Offentlig Licens" +
                (string.IsNullOrEmpty(c?.Branding.SupportText) ? "" : "\n" + c!.Branding.SupportText) +
                $"\nLogbog (uden indhold): {Log.FilePath}";
     }

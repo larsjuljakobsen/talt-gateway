@@ -5,7 +5,7 @@ WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd -u 10001 -m talt && mkdir -p /data && chown talt /data
 COPY app ./app
-COPY LICENSE NOTICE ./
+COPY LICENSE NOTICE THIRD-PARTY-NOTICES.md ./
 USER talt
 VOLUME ["/data"]
 EXPOSE 8080

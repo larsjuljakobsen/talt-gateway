@@ -41,6 +41,9 @@ public sealed class ClientConfig
 {
     [JsonPropertyName("version")] public string Version { get; set; } = "";
     [JsonPropertyName("notice")] public string Notice { get; set; } = "Bygget på Talt fra DigitalViden ApS";
+    /// <summary>AI-forordningens artikel 50: brugeren skal vide, at det er AI.</summary>
+    [JsonPropertyName("ai_notice")] public string AiNotice { get; set; } = DefaultAiNotice;
+    public const string DefaultAiNotice = "Talt bruger kunstig intelligens (AI) til at lave tale om til tekst og rense den sprogligt. Læs altid teksten igennem, før du bruger den. Du har ansvaret for teksten.";
     [JsonPropertyName("branding")] public Branding Branding { get; set; } = new();
     [JsonPropertyName("styles")] public List<StyleInfo> Styles { get; set; } = new();
     [JsonPropertyName("default_language")] public string DefaultLanguage { get; set; } = "da";

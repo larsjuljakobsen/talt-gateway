@@ -58,12 +58,14 @@ jobs:
         run: |
           dotnet publish Talt.Windows -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=$env:VERSION -o out/exe
-          Compress-Archive -Path out/exe/Talt.exe -DestinationPath out/Talt-Windows-exe.zip
+          Compress-Archive -Path out/exe/Talt.exe, ../LICENSE, ../THIRD-PARTY-NOTICES.md -DestinationPath out/Talt-Windows-exe.zip
 
       - name: MSIX
         run: |
           dotnet publish Talt.Windows -c Release -r win-x64 --self-contained true -p:Version=$env:VERSION -o out/pkg
           Copy-Item -Recurse packaging/Images out/pkg/Images
+          Copy-Item ../LICENSE out/pkg/LICENSE.txt
+          Copy-Item ../THIRD-PARTY-NOTICES.md out/pkg/THIRD-PARTY-NOTICES.md
           (Get-Content packaging/AppxManifest.template.xml -Raw) `
             -replace '__NAME__', $env:PACKAGE_NAME -replace '__DISPLAY__', [Security.SecurityElement]::Escape($env:DISPLAY_NAME) `
             -replace '__PUBLISHER_DISPLAY__', [Security.SecurityElement]::Escape($env:PUBLISHER_DISPLAY) `

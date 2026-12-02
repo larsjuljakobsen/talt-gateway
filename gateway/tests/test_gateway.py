@@ -102,6 +102,7 @@ def test_transcribe_cleans_and_strips_thinking():
     assert d["text"].startswith("Så skal vi") and "<think>" not in d["text"]
     assert CALLS["stt"][0]["language"] == "da" and CALLS["stt"][0]["response_format"] == "verbose_json"
     assert CALLS["llm"][0]["model"] == "gemma4:26b"
+    assert d["ai"] == {"system": "Talt Gateway", "kind": "cleanup", "generated": False}
 
 
 def test_verbatim_skips_llm():
@@ -143,13 +144,15 @@ def test_rewrite_in_one_call():
     r = client.post(f"/api?a=transcribe&mode=rewrite&sel_len={len(sel)}", content=sel + wav(), headers={"content-type": "audio/wav"})
     d = r.json()
     assert d["instruction"].startswith("øh") and "Markeret tekst" in CALLS["llm"][0]["messages"][1]["content"]
+    assert d["ai"]["kind"] == "rewrite" and d["ai"]["generated"] is True
 
 
 def test_condense_and_rewrite_json():
     d = client.post("/api?a=condense", json={"text": "Vi aftalte at flytte mødet. " * 5, "title": "Møde"}).json()
-    assert d["ok"] and d["text"]
+    assert d["ok"] and d["text"] and d["ai"]["kind"] == "summary" and d["ai"]["generated"] is True
     d = client.post("/api?a=rewrite", json={"text": "hej", "instruction": "gør det formelt"}).json()
-    assert d["ok"]
+    assert d["ok"] and d["ai"]["generated"] is True
+    assert "kunstig intelligens" in client.get("/api/config").json()["ai_notice"]
 
 
 def test_admin_settings_styles_and_branding():
