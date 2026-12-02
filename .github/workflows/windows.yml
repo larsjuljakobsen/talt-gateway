@@ -1,0 +1,117 @@
+name: Talt til Windows
+
+# Bygger Windows-appen som MSIX (til Intune) og som enkelt exe-fil.
+# Kør manuelt under Actions › Talt til Windows › Run workflow for en myndigheds egen pakke (navn og udgiver).
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**"]
+  workflow_dispatch:
+    inputs:
+      display_name:
+        description: "Navn i Start-menuen, fx Region Nordjylland Diktering"
+        default: "Talt"
+      package_name:
+        description: "Pakkens id (kun bogstaver, tal og punktum)"
+        default: "DigitalViden.Talt"
+      publisher:
+        description: "Udgiver, skal svare til certifikatets emne"
+        default: "CN=Digital Viden ApS, O=Digital Viden ApS, C=DK"
+      publisher_display:
+        description: "Udgivers navn"
+        default: "Digital Viden ApS"
+      store:
+        description: "Pakke til Microsoft Store (usigneret, id og udgiver fra Partner Center)"
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DISPLAY_NAME: ${{ inputs.display_name || 'Talt' }}
+      PACKAGE_NAME: ${{ inputs.package_name || 'DigitalViden.Talt' }}
+      PUBLISHER: ${{ inputs.publisher || 'CN=Digital Viden ApS, O=Digital Viden ApS, C=DK' }}
+      PUBLISHER_DISPLAY: ${{ inputs.publisher_display || 'Digital Viden ApS' }}
+      STORE: ${{ inputs.store && 'true' || 'false' }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Tests
+        run: dotnet test Talt.Core.Tests -c Release
+
+      - name: Version
+        run: |
+          $v = "0.1.$env:GITHUB_RUN_NUMBER.0"
+          "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
+
+      - name: Enkelt exe-fil
+        run: |
+          dotnet publish Talt.Windows -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=$env:VERSION -o out/exe
+          Compress-Archive -Path out/exe/Talt.exe -DestinationPath out/Talt-Windows-exe.zip
+
+      - name: MSIX
+        run: |
+          dotnet publish Talt.Windows -c Release -r win-x64 --self-contained true -p:Version=$env:VERSION -o out/pkg
+          Copy-Item -Recurse packaging/Images out/pkg/Images
+          (Get-Content packaging/AppxManifest.template.xml -Raw) `
+            -replace '__NAME__', $env:PACKAGE_NAME -replace '__DISPLAY__', [Security.SecurityElement]::Escape($env:DISPLAY_NAME) `
+            -replace '__PUBLISHER_DISPLAY__', [Security.SecurityElement]::Escape($env:PUBLISHER_DISPLAY) `
+            -replace '__PUBLISHER__', [Security.SecurityElement]::Escape($env:PUBLISHER) -replace '__VERSION__', $env:VERSION `
+            | Set-Content out/pkg/AppxManifest.xml -Encoding utf8
+          $mk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          $bin = $mk.DirectoryName
+          Write-Host "Windows SDK: $bin"
+          & "$bin\makeappx.exe" pack /d out/pkg /p out/Talt.msix /o
+          if ($LASTEXITCODE) { throw "makeappx fejlede" }
+
+          # Microsoft Store signerer selv pakken
+          if ($env:STORE -eq 'true') { Move-Item out/Talt.msix out/Talt-store.msix; return }
+
+          # Signering: rigtigt certifikat fra secrets, ellers et testcertifikat
+          if ($env:SIGN_PFX) {
+            [IO.File]::WriteAllBytes("$PWD/sign.pfx", [Convert]::FromBase64String($env:SIGN_PFX))
+            $pwd2 = $env:SIGN_PFX_PASSWORD
+          } else {
+            $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $env:PUBLISHER -CertStoreLocation Cert:\CurrentUser\My `
+              -TextExtension @("2.5.29.19={text}false", "2.5.29.37={text}1.3.6.1.5.5.7.3.3") -NotAfter (Get-Date).AddYears(2)
+            $pwd2 = "talt-test"
+            Export-PfxCertificate -Cert $cert -FilePath sign.pfx -Password (ConvertTo-SecureString $pwd2 -AsPlainText -Force) | Out-Null
+            Export-Certificate -Cert $cert -FilePath out/Talt-testcertifikat.cer | Out-Null
+          }
+          & "$bin\signtool.exe" sign /fd SHA256 /f sign.pfx /p $pwd2 /tr http://timestamp.digicert.com /td SHA256 out/Talt.msix
+          if ($LASTEXITCODE) { throw "signering fejlede" }
+          Remove-Item sign.pfx
+        env:
+          SIGN_PFX: ${{ secrets.SIGN_PFX }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+
+      - name: Skærmbilleder til Microsoft Store
+        if: always()
+        run: |
+          $p = Start-Process -FilePath out/exe/Talt.exe -ArgumentList "--screenshots", "$PWD\out\screenshots" -PassThru -Wait
+          Get-ChildItem out/screenshots | ForEach-Object { "$($_.Name) $($_.Length)" }
+          Get-Content "$env:LOCALAPPDATA\Talt\talt.log" -ErrorAction SilentlyContinue | Select-Object -Last 20
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Talt-Windows-${{ env.VERSION }}
+          path: |
+            windows/out/Talt.msix
+            windows/out/Talt-store.msix
+            windows/out/screenshots/**
+            windows/out/Talt-testcertifikat.cer
+            windows/out/Talt-Windows-exe.zip
+            windows/admx/**

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="talt" namespace="DigitalViden.Policies.Talt" />
+    <using prefix="windows" namespace="Microsoft.Policies.Windows" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <categories>
+    <category name="Talt" displayName="$(string.Talt)" />
+  </categories>
+  <policies>
+    <policy name="GatewayUrl" class="Both" displayName="$(string.GatewayUrl)" explainText="$(string.GatewayUrl_Help)" presentation="$(presentation.GatewayUrl)" key="Software\Policies\DigitalViden\Talt">
+      <parentCategory ref="Talt" />
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0" />
+      <elements><text id="GatewayUrl" valueName="GatewayUrl" required="true" /></elements>
+    </policy>
+    <policy name="LockGateway" class="Both" displayName="$(string.LockGateway)" explainText="$(string.LockGateway_Help)" key="Software\Policies\DigitalViden\Talt" valueName="LockGateway">
+      <parentCategory ref="Talt" />
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Hotkey" class="Both" displayName="$(string.Hotkey)" explainText="$(string.Hotkey_Help)" presentation="$(presentation.Hotkey)" key="Software\Policies\DigitalViden\Talt">
+      <parentCategory ref="Talt" />
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0" />
+      <elements>
+        <enum id="Hotkey" valueName="Hotkey" required="true">
+          <item displayName="$(string.Hotkey_RightCtrl)"><value><string>RightCtrl</string></value></item>
+          <item displayName="$(string.Hotkey_CtrlWin)"><value><string>CtrlWin</string></value></item>
+          <item displayName="$(string.Hotkey_RightAlt)"><value><string>RightAlt</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+    <policy name="DisableRewrite" class="Both" displayName="$(string.DisableRewrite)" explainText="$(string.DisableRewrite_Help)" key="Software\Policies\DigitalViden\Talt" valueName="DisableRewrite">
+      <parentCategory ref="Talt" />
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="StartWithWindows" class="Both" displayName="$(string.StartWithWindows)" explainText="$(string.StartWithWindows_Help)" key="Software\Policies\DigitalViden\Talt" valueName="StartWithWindows">
+      <parentCategory ref="Talt" />
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+  </policies>
+</policyDefinitions>

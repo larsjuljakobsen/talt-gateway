@@ -1,0 +1,53 @@
+# Talt Gateway med lokale modeller på én GPU-maskine.
+#   cp .env.example .env   (udfyld login-oplysningerne; ligger I kun med denne fil, så hent .env.example fra repoet)
+#   docker compose up -d
+#   docker compose exec ollama ollama pull gemma4:26b
+# Styringsmodulet: http://<server>:8080/admin. Sæt en reverse proxy med TLS foran i drift.
+services:
+  gateway:
+    # Færdigt image. Skriv fx :v0.1.0 i stedet for :latest for at styre opdateringer selv.
+    # Vil I bygge selv fra kildekoden, så erstat image-linjen med "build: ."
+    image: ghcr.io/larsjuljakobsen/talt-gateway:latest
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - talt-data:/data
+    depends_on:
+      - speaches
+      - ollama
+
+  # Tale til tekst: OpenAI-kompatibel server med faster-whisper
+  speaches:
+    image: ghcr.io/speaches-ai/speaches:latest-cuda
+    restart: unless-stopped
+    environment:
+      - WHISPER__INFERENCE_DEVICE=cuda
+      - WHISPER__COMPUTE_TYPE=float16
+    volumes:
+      - hf-cache:/home/ubuntu/.cache/huggingface/hub
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+
+  # Rensning: Gemma 4 via Ollama (OpenAI-kompatibel på /v1)
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    volumes:
+      - ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+
+volumes:
+  talt-data:
+  hf-cache:
+  ollama:

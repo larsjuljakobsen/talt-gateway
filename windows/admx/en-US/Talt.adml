@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Talt</displayName>
+  <description>Settings for Talt</description>
+  <resources>
+    <stringTable>
+      <string id="Talt">Talt</string>
+      <string id="GatewayUrl">Server address (Talt Gateway)</string>
+      <string id="GatewayUrl_Help">The address of your Talt Gateway, e.g. https://talt.example.org. Sign-in settings are read from the gateway.</string>
+      <string id="LockGateway">Lock server address</string>
+      <string id="LockGateway_Help">Users cannot change the server address in Talt.</string>
+      <string id="Hotkey">Dictation shortcut</string>
+      <string id="Hotkey_Help">The key users hold down to dictate. When set, users cannot choose another.</string>
+      <string id="Hotkey_RightCtrl">Right Ctrl</string>
+      <string id="Hotkey_CtrlWin">Ctrl + Windows</string>
+      <string id="Hotkey_RightAlt">Right Alt (AltGr)</string>
+      <string id="DisableRewrite">Turn off rewriting of selected text</string>
+      <string id="DisableRewrite_Help">Rewriting uses Ctrl+C to read the selected text. Turn it off if users work in terminals where Ctrl+C interrupts.</string>
+      <string id="StartWithWindows">Start with Windows</string>
+      <string id="StartWithWindows_Help">Enabled: Talt starts with Windows. Disabled: Talt does not start with Windows. Not configured: the user decides.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="GatewayUrl"><textBox refId="GatewayUrl"><label>Address</label></textBox></presentation>
+      <presentation id="Hotkey"><dropdownList refId="Hotkey" defaultItem="0">Shortcut</dropdownList></presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

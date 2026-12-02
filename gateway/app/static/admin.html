@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Styring</title>
+<style>
+  :root { --p:#1F4E79; --a:#E8A33D; --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --ink:#1c2330; --mute:#667085; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--p); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:14px; }
+  header img { height:32px; max-width:160px; object-fit:contain; background:#fff; border-radius:6px; padding:2px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .who { margin-left:auto; font-size:13px; opacity:.85; }
+  nav { display:flex; gap:4px; padding:0 24px; background:#fff; border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav button { border:0; background:none; padding:12px 14px; font:inherit; color:var(--mute); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--ink); border-bottom-color:var(--a); font-weight:600; }
+  main { max-width:920px; margin:24px auto; padding:0 20px 80px; }
+  section { display:none; } section.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 4px; } .card p.hint { color:var(--mute); margin:0 0 14px; font-size:13px; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  input[type=text], input[type=password], input[type=number], textarea, select { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:640px){ .row { grid-template-columns:1fr; } }
+  .btn { background:var(--p); color:#fff; border:0; border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  .btn.ghost { background:#fff; color:var(--p); border:1px solid var(--line); } .btn:disabled { opacity:.5; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 24px; display:flex; gap:12px; align-items:center; justify-content:flex-end; }
+  .bar[hidden] { display:none; }
+  .bar .msg { margin-right:auto; color:var(--mute); font-size:13px; }
+  .chk { display:flex; flex-wrap:wrap; gap:10px; } .chk label { display:flex; align-items:center; gap:6px; font-weight:500; margin:0; padding:6px 10px; border:1px solid var(--line); border-radius:8px; }
+  .style { border:1px solid var(--line); border-radius:10px; padding:12px; margin-top:10px; } .style .top { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); } th { color:var(--mute); font-weight:600; font-size:12px; text-transform:uppercase; }
+  .ok { color:#137333; } .bad { color:#b3261e; } .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; white-space:pre-wrap; }
+  .preview { border:1px solid var(--line); border-radius:12px; overflow:hidden; } .preview .ph { background:var(--p); color:#fff; padding:12px; display:flex; gap:10px; align-items:center; }
+  .preview .pb { padding:14px; } .pill { display:inline-block; background:var(--a); color:#111; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; }
+  footer { color:var(--mute); font-size:12px; text-align:center; margin-top:24px; }
+  .center { text-align:center; padding:80px 20px; }
+</style>
+</head>
+<body>
+<header><img id="hLogo" alt="" hidden><h1 id="hName">Styring</h1><span class="who" id="who"></span></header>
+<nav id="tabs">
+  <button data-t="status" class="on">Status</button><button data-t="models">Modeller</button><button data-t="lang">Sprog og ordliste</button>
+  <button data-t="styles">Stilarter</button><button data-t="brand">Udseende</button><button data-t="stats">Statistik</button>
+</nav>
+<main id="app"><div class="center" id="loading">Henter…</div>
+
+<section id="status">
+  <div class="card"><h2>Test forbindelserne</h2><p class="hint">Prøver tale til tekst og rensning med den gemte opsætning.</p>
+    <button class="btn" id="testBtn">Test nu</button><div id="testOut" class="mono" style="margin-top:14px"></div></div>
+  <div class="card"><h2>Om</h2><p class="hint" id="about"></p></div>
+</section>
+
+<section id="models">
+  <div class="card"><h2>Tale til tekst</h2><p class="hint">En OpenAI-kompatibel server med /audio/transcriptions, fx Speaches/faster-whisper med Røst, Hviske eller Whisper.</p>
+    <label>Adresse</label><input type="text" data-k="stt_url" placeholder="http://speaches:8000/v1">
+    <div class="row"><div><label>Model</label><input type="text" data-k="stt_model"></div><div><label>Nøgle (valgfri)</label><input type="password" data-k="stt_key" autocomplete="off"></div></div>
+    <label>Tidsgrænse i sekunder</label><input type="number" data-k="stt_timeout" min="5" max="600"></div>
+  <div class="card"><h2>Rensning</h2><p class="hint">En OpenAI-kompatibel server med /chat/completions, fx vLLM eller Ollama med Gemma 4.</p>
+    <label>Adresse</label><input type="text" data-k="llm_url" placeholder="http://ollama:11434/v1">
+    <div class="row"><div><label>Model</label><input type="text" data-k="llm_model"></div><div><label>Reservemodel (valgfri)</label><input type="text" data-k="llm_fallback_model"></div></div>
+    <div class="row"><div><label>Nøgle (valgfri)</label><input type="password" data-k="llm_key" autocomplete="off"></div><div><label>Tidsgrænse i sekunder</label><input type="number" data-k="llm_timeout" min="5" max="600"></div></div>
+    <label>Model til referater (tom = samme som rensning)</label><input type="text" data-k="condense_model">
+    <label>Ekstra parametre til modellen (JSON)</label><input type="text" data-k="llm_extra" data-json placeholder='{"reasoning_effort":"none"}'></div>
+</section>
+
+<section id="lang">
+  <div class="card"><h2>Sprog</h2>
+    <div class="row"><div><label>Standardsprog</label><select data-k="default_language"><option value="da">Dansk</option><option value="en">Engelsk</option><option value="sv">Svensk</option><option value="no">Norsk</option><option value="de">Tysk</option><option value="auto">Automatisk</option></select></div>
+    <div><label>Længste diktering i sekunder</label><input type="number" data-k="max_dictation_seconds" min="30" max="7200"></div></div></div>
+  <div class="card"><h2>Fælles ordliste</h2><p class="hint">Navne og fagord, som skal staves præcis sådan. Adskil med komma. Gælder alle brugere og lægges oven i brugerens egen ordliste.</p>
+    <textarea data-k="vocab" placeholder="Aalborg Universitetshospital, Sundhedsplatformen, EPJ, FMK, ..."></textarea></div>
+</section>
+
+<section id="styles">
+  <div class="card"><h2>Indbyggede stilarter</h2><p class="hint">Vælg hvilke stilarter brugerne kan vælge i appen.</p><div class="chk" id="builtin"></div></div>
+  <div class="card"><h2>Organisationens egne stilarter</h2><p class="hint">Fx "Journalnotat" eller "Referat til sag". Instruktionen fortæller modellen, hvordan teksten skal se ud.</p>
+    <div id="custom"></div><button class="btn ghost" id="addStyle" style="margin-top:12px">Tilføj stilart</button></div>
+</section>
+
+<section id="brand">
+  <div class="card"><h2>Navn og farver</h2><p class="hint">Vises i appen og her. Navn og ikon i Start-menuen ligger i installationspakken.</p>
+    <div class="row"><div><label>Produktnavn</label><input type="text" data-k="branding.product_name"></div><div><label>Organisation</label><input type="text" data-k="branding.org_name"></div></div>
+    <div class="row"><div><label>Primær farve</label><input type="text" data-k="branding.primary_color"></div><div><label>Accentfarve</label><input type="text" data-k="branding.accent_color"></div></div>
+    <label>Logo (PNG eller SVG, under 300 kB)</label><input type="file" id="logoFile" accept="image/png,image/svg+xml,image/jpeg"> <button class="btn ghost" id="logoClear" style="margin-top:8px">Fjern logo</button>
+    <label>Tekst om support i appen</label><input type="text" data-k="branding.support_text" placeholder="Brug for hjælp? Kontakt IT-support på ..."></div>
+  <div class="card"><h2>Forhåndsvisning</h2><div class="preview"><div class="ph" id="pvHead"><img id="pvLogo" alt="" style="height:26px;background:#fff;border-radius:5px;padding:2px" hidden><b id="pvName"></b></div>
+    <div class="pb"><span class="pill">Lytter</span><p id="pvSupport" style="color:var(--mute);font-size:13px"></p></div></div></div>
+</section>
+
+<section id="stats">
+  <div class="card"><h2>Brug de seneste 30 dage</h2><p class="hint">Kun antal og varighed. Gatewayen gemmer aldrig lyd, tekst eller hvem der har dikteret.</p>
+    <table><thead><tr><th>Dag</th><th>Type</th><th>Antal</th><th>Minutter lyd</th><th>Fejl</th><th>Rå tekst brugt</th><th>Gns. ms</th></tr></thead><tbody id="statRows"></tbody></table></div>
+</section>
+<footer id="notice"></footer>
+</main>
+<div class="bar" id="bar" hidden><span class="msg" id="msg"></span><button class="btn" id="save">Gem ændringer</button></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let token = null, S = null, builtin = [], dirty = false;
+
+// ---------- login (OIDC med PKCE) ----------
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function login() {
+  const cfg = await (await fetch("/api/auth-config")).json();
+  if (cfg.mode === "none") { $("#who").textContent = "Testtilstand uden login"; return; }
+  const saved = JSON.parse(sessionStorage.getItem("talt_tok") || "null");
+  if (saved && saved.exp > Date.now() + 60000) { token = saved.t; $("#who").textContent = saved.name || ""; return; }
+  const disc = await (await fetch(cfg.authority.replace(/\/$/, "") + "/.well-known/openid-configuration")).json();
+  const redirect = location.origin + "/admin";
+  const p = new URLSearchParams(location.search);
+  if (p.get("code") && p.get("state") === sessionStorage.getItem("talt_state")) {
+    const r = await fetch(disc.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", code: p.get("code"), redirect_uri: redirect, client_id: cfg.client_id,
+        code_verifier: sessionStorage.getItem("talt_ver") || "", scope: (cfg.scope + " openid profile").trim() }) });
+    const d = await r.json();
+    if (!d.access_token) throw new Error(d.error_description || "Login mislykkedes");
+    let name = "";
+    try { name = JSON.parse(atob(d.id_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).name || ""; } catch (e) {}
+    token = d.access_token;
+    sessionStorage.setItem("talt_tok", JSON.stringify({ t: token, exp: Date.now() + (d.expires_in || 3600) * 1000, name }));
+    history.replaceState(null, "", "/admin"); $("#who").textContent = name; return;
+  }
+  const ver = b64url(crypto.getRandomValues(new Uint8Array(32))), state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  sessionStorage.setItem("talt_ver", ver); sessionStorage.setItem("talt_state", state);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ver)));
+  location.href = disc.authorization_endpoint + "?" + new URLSearchParams({ client_id: cfg.client_id, response_type: "code", redirect_uri: redirect,
+    scope: (cfg.scope + " openid profile").trim(), code_challenge: challenge, code_challenge_method: "S256", state, response_mode: "query" });
+  await new Promise(() => {});
+}
+async function api(path, opt = {}) {
+  const r = await fetch(path, { ...opt, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { sessionStorage.removeItem("talt_tok"); location.reload(); }
+  if (!r.ok) throw new Error(d.error || ("Fejl " + r.status));
+  return d;
+}
+
+// ---------- felter ----------
+const get = (o, k) => k.split(".").reduce((x, p) => (x || {})[p], o);
+const set = (o, k, v) => { const ps = k.split("."); let x = o; ps.slice(0, -1).forEach((p) => x = x[p] = x[p] || {}); x[ps.at(-1)] = v; };
+function fill() {
+  document.querySelectorAll("[data-k]").forEach((el) => {
+    const v = get(S, el.dataset.k);
+    el.value = el.hasAttribute("data-json") ? (v && Object.keys(v).length ? JSON.stringify(v) : "") : (v ?? "");
+  });
+  $("#builtin").innerHTML = "";
+  builtin.forEach((s) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" value="${s.id}" ${S.styles_enabled.includes(s.id) ? "checked" : ""}> ${s.name}`;
+    l.querySelector("input").onchange = (e) => { S.styles_enabled = e.target.checked ? [...new Set([...S.styles_enabled, s.id])] : S.styles_enabled.filter((x) => x !== s.id); touch(); };
+    $("#builtin").append(l);
+  });
+  renderCustom(); brand();
+}
+function renderCustom() {
+  const box = $("#custom"); box.innerHTML = "";
+  (S.custom_styles || []).forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "style";
+    d.innerHTML = `<div class="top"><div><label>Navn</label><input type="text" class="n"></div><div><label>Id (a-z, 0-9, -)</label><input type="text" class="i"></div><button class="btn ghost rm">Fjern</button></div>
+      <label>Instruktion til modellen</label><textarea class="t"></textarea>`;
+    d.querySelector(".n").value = s.name || ""; d.querySelector(".i").value = s.id || ""; d.querySelector(".t").value = s.instruction || "";
+    d.querySelector(".n").oninput = (e) => { s.name = e.target.value; touch(); };
+    d.querySelector(".i").oninput = (e) => { s.id = e.target.value.toLowerCase(); touch(); };
+    d.querySelector(".t").oninput = (e) => { s.instruction = e.target.value; touch(); };
+    d.querySelector(".rm").onclick = () => { S.custom_styles.splice(i, 1); renderCustom(); touch(); };
+    box.append(d);
+  });
+}
+function brand() {
+  const b = S.branding || {};
+  document.documentElement.style.setProperty("--p", b.primary_color || "#1F4E79");
+  document.documentElement.style.setProperty("--a", b.accent_color || "#E8A33D");
+  const name = b.product_name || "Talt";
+  $("#hName").textContent = name + " · Styring"; document.title = name + " · Styring";
+  $("#pvName").textContent = name; $("#pvSupport").textContent = b.support_text || "";
+  [["#hLogo"], ["#pvLogo"]].forEach(([s]) => { $(s).hidden = !b.logo_data_url; if (b.logo_data_url) $(s).src = b.logo_data_url; });
+}
+function touch() { dirty = true; $("#bar").hidden = false; $("#msg").textContent = "Ikke gemt"; }
+document.addEventListener("input", (e) => {
+  const el = e.target; if (!el.dataset || !el.dataset.k) return;
+  let v = el.value;
+  if (el.type === "number") v = Number(v);
+  if (el.hasAttribute("data-json")) { try { v = v.trim() ? JSON.parse(v) : {}; el.style.borderColor = ""; } catch { el.style.borderColor = "#b3261e"; return; } }
+  set(S, el.dataset.k, v); touch(); if (el.dataset.k.startsWith("branding")) brand();
+});
+$("#addStyle").onclick = () => { S.custom_styles = [...(S.custom_styles || []), { id: "", name: "", instruction: "" }]; renderCustom(); touch(); };
+$("#logoFile").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 300000) { alert("Logoet skal være under 300 kB"); return; }
+  const r = new FileReader(); r.onload = () => { S.branding.logo_data_url = r.result; brand(); touch(); }; r.readAsDataURL(f);
+};
+$("#logoClear").onclick = () => { S.branding.logo_data_url = ""; brand(); touch(); };
+$("#save").onclick = async () => {
+  $("#save").disabled = true; $("#msg").textContent = "Gemmer…";
+  try { const d = await api("/admin/api/settings", { method: "PUT", body: JSON.stringify(S) }); S = d.settings; fill(); dirty = false; $("#msg").textContent = "Gemt"; setTimeout(() => { if (!dirty) $("#bar").hidden = true; }, 1500); }
+  catch (e) { $("#msg").textContent = e.message; }
+  $("#save").disabled = false;
+};
+$("#testBtn").onclick = async () => {
+  if (dirty) { $("#testOut").textContent = "Gem ændringerne først, så testes den nye opsætning."; return; }
+  $("#testBtn").disabled = true; $("#testOut").textContent = "Tester…";
+  try {
+    const d = await api("/admin/api/test", { method: "POST" });
+    const line = (n, r) => `${n}: ${r.ok ? "OK" : "FEJL"}${r.ms ? " (" + r.ms + " ms)" : ""}${r.error ? "\n  " + r.error : ""}${r.text ? "\n  Svar: " + r.text : ""}${r.model ? "\n  Model: " + r.model : ""}`;
+    $("#testOut").className = "mono " + (d.stt.ok && d.llm.ok ? "ok" : "bad"); $("#testOut").textContent = line("Tale til tekst", d.stt) + "\n\n" + line("Rensning", d.llm);
+  } catch (e) { $("#testOut").textContent = e.message; }
+  $("#testBtn").disabled = false;
+};
+async function loadStats() {
+  const d = await api("/admin/api/stats");
+  $("#statRows").innerHTML = d.days.length ? d.days.map((r) => `<tr><td>${r.day}</td><td>${r.kind}</td><td>${r.count}</td><td>${r.audio_minutes}</td><td>${r.errors}</td><td>${r.raw_fallbacks}</td><td>${r.avg_ms}</td></tr>`).join("")
+    : `<tr><td colspan="7" style="color:var(--mute)">Ingen brug endnu</td></tr>`;
+}
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === b.dataset.t));
+  if (b.dataset.t === "stats") loadStats().catch((e) => alert(e.message));
+});
+window.onbeforeunload = () => dirty ? "" : undefined;
+
+(async () => {
+  try {
+    await login();
+    const d = await api("/admin/api/settings");
+    S = d.settings; builtin = d.builtin_styles;
+    $("#about").textContent = `Talt Gateway ${d.version}. Opsætningen gemmes i gatewayens egen database. Lyd og tekst gemmes aldrig.`;
+    $("#notice").textContent = d.notice + " · Talt Offentlig Licens";
+    $("#loading").remove(); $("#status").classList.add("on"); fill();
+  } catch (e) { $("#loading").textContent = e.message; }
+})();
+</script>
+</body>
+</html>

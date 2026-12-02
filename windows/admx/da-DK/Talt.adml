@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Talt</displayName>
+  <description>Indstillinger til Talt</description>
+  <resources>
+    <stringTable>
+      <string id="Talt">Talt</string>
+      <string id="GatewayUrl">Serverens adresse (Talt Gateway)</string>
+      <string id="GatewayUrl_Help">Adressen på jeres Talt Gateway, fx https://talt.region.dk. Login-oplysningerne hentes fra gatewayen.</string>
+      <string id="LockGateway">Lås serverens adresse</string>
+      <string id="LockGateway_Help">Brugeren kan ikke ændre serverens adresse i Talt.</string>
+      <string id="Hotkey">Genvej til diktering</string>
+      <string id="Hotkey_Help">Tasten, brugeren holder nede for at diktere. Er politikken sat, kan brugeren ikke vælge en anden.</string>
+      <string id="Hotkey_RightCtrl">Højre Ctrl</string>
+      <string id="Hotkey_CtrlWin">Ctrl + Windows</string>
+      <string id="Hotkey_RightAlt">Højre Alt (AltGr)</string>
+      <string id="DisableRewrite">Slå omskrivning af markeret tekst fra</string>
+      <string id="DisableRewrite_Help">Omskrivning bruger Ctrl+C til at læse markeret tekst. Slå det fra, hvis brugerne arbejder i terminaler, hvor Ctrl+C afbryder.</string>
+      <string id="StartWithWindows">Start med Windows</string>
+      <string id="StartWithWindows_Help">Aktiveret: Talt starter med Windows. Deaktiveret: Talt starter ikke med Windows. Ikke konfigureret: brugeren vælger.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="GatewayUrl"><textBox refId="GatewayUrl"><label>Adresse</label></textBox></presentation>
+      <presentation id="Hotkey"><dropdownList refId="Hotkey" defaultItem="0">Genvej</dropdownList></presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>
