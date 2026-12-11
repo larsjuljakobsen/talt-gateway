@@ -48,6 +48,19 @@ def defaults() -> dict:
             "logo_data_url": "",
             "support_text": e("BRAND_SUPPORT", ""),
         },
+        # AI-forordningen. Mærkningen er slået til fra start og bør kun slås fra, hvis teksten mærkes på anden måde.
+        "ai_text_mark": True,       # usynligt mærke i referater
+        "ai_visible_note": True,    # synlig linje under referater om, at de er skrevet af AI
+        "ai_log": True,             # log med mærke-id og aftryk, så tekst kan genkendes
+        "ai_require_ack": False,    # brugeren skal kvittere for vejledningen, før systemet kan bruges
+        "ai_ack_names": False,      # gem brugerens navn sammen med kvitteringen (ellers kun et aftryk af id'et)
+        "governance": {
+            "contact": e("AI_CONTACT", ""),
+            "purpose_confirmed": "",
+            "purpose_by": "",
+            "stt_doc": "",
+            "llm_doc": "",
+        },
     }
 
 
@@ -69,6 +82,14 @@ class Store:
                 CREATE TABLE IF NOT EXISTS chunks (
                     sid TEXT NOT NULL, seq INTEGER NOT NULL, owner TEXT NOT NULL, dur REAL NOT NULL, ts REAL NOT NULL,
                     PRIMARY KEY (sid, seq));
+                CREATE TABLE IF NOT EXISTS secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS ai_marks (id TEXT PRIMARY KEY, kind TEXT NOT NULL, model TEXT NOT NULL, ts REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS ai_hashes (hash TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (hash, id));
+                CREATE TABLE IF NOT EXISTS ai_acks (owner TEXT NOT NULL, version TEXT NOT NULL, ts REAL NOT NULL, name TEXT NOT NULL DEFAULT '',
+                    PRIMARY KEY (owner, version));
+                CREATE TABLE IF NOT EXISTS active (owner TEXT PRIMARY KEY, last REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, kind TEXT NOT NULL,
+                    text TEXT NOT NULL, status TEXT NOT NULL DEFAULT '', who TEXT NOT NULL DEFAULT '');
             """)
             self.db.commit()
         self._cache = None
@@ -86,8 +107,8 @@ class Store:
                     val = json.loads(v)
                 except ValueError:
                     continue
-                if k == "branding" and isinstance(val, dict):
-                    s["branding"].update(val)
+                if k in ("branding", "governance") and isinstance(val, dict):
+                    s[k].update(val)
                 else:
                     s[k] = val
         self._cache, self._cache_at = s, time.time()
@@ -152,3 +173,114 @@ class Store:
         with self.lock:
             self.db.execute("DELETE FROM chunks WHERE sid = ?", (sid,))
             self.db.commit()
+
+    # ---------- AI-forordningen: nøgle, mærker, kvitteringer og hændelser ----------
+    def secret(self, key: str) -> str:
+        with self.lock:
+            r = self.db.execute("SELECT value FROM secrets WHERE key = ?", (key,)).fetchone()
+        return r[0] if r else ""
+
+    def set_secret(self, key: str, value: str):
+        """Sættes kun, hvis den ikke findes, så flere kopier af gatewayen på samme database ender med samme nøgle."""
+        with self.lock:
+            self.db.execute("INSERT OR IGNORE INTO secrets (key, value) VALUES (?, ?)", (key, value))
+            self.db.commit()
+
+    def add_mark(self, mark_id: str, kind: str, model: str, hashes: list):
+        """Mærke-id, type, model, tidspunkt og aftryk af teksten. Aldrig teksten selv og aldrig brugeren. Gemmes i to år."""
+        now = time.time()
+        with self.lock:
+            old = [r[0] for r in self.db.execute("SELECT id FROM ai_marks WHERE ts < ? LIMIT 200", (now - 730 * 86400,))]
+            for i in old:
+                self.db.execute("DELETE FROM ai_hashes WHERE id = ?", (i,))
+                self.db.execute("DELETE FROM ai_marks WHERE id = ?", (i,))
+            self.db.execute("INSERT OR IGNORE INTO ai_marks (id, kind, model, ts) VALUES (?, ?, ?, ?)", (mark_id, kind, model, now))
+            self.db.executemany("INSERT OR IGNORE INTO ai_hashes (hash, id) VALUES (?, ?)", [(h, mark_id) for h in hashes])
+            self.db.commit()
+
+    def find_marks(self, ids: list, hashes: list) -> dict:
+        day = lambda ts: time.strftime("%Y-%m-%d", time.gmtime(ts))  # noqa: E731
+        out = {"by_id": [], "by_text": []}
+        with self.lock:
+            if ids:
+                q = ",".join("?" * len(ids))
+                out["by_id"] = [{"id": r[0], "kind": r[1], "model": r[2], "date": day(r[3]), "ts": r[3]}
+                                for r in self.db.execute(f"SELECT id, kind, model, ts FROM ai_marks WHERE id IN ({q})", ids)]
+            if hashes:
+                q = ",".join("?" * len(hashes))
+                hit = {}
+                for h, i in self.db.execute(f"SELECT hash, id FROM ai_hashes WHERE hash IN ({q})", hashes):
+                    hit.setdefault(i, []).append(h)
+                for i, hs in list(hit.items())[:20]:
+                    r = self.db.execute("SELECT kind, model, ts FROM ai_marks WHERE id = ?", (i,)).fetchone()
+                    if r:
+                        out["by_text"].append({"id": i, "kind": r[0], "model": r[1], "date": day(r[2]), "hashes": hs})
+        return out
+
+    def mark_count(self) -> int:
+        with self.lock:
+            return int(self.db.execute("SELECT COUNT(*) FROM ai_marks").fetchone()[0])
+
+    def seen(self, owner: str):
+        with self.lock:
+            self.db.execute("INSERT INTO active (owner, last) VALUES (?, ?) ON CONFLICT(owner) DO UPDATE SET last = excluded.last", (owner, time.time()))
+            self.db.commit()
+
+    def active_users(self, days: int = 30) -> int:
+        with self.lock:
+            return int(self.db.execute("SELECT COUNT(*) FROM active WHERE last >= ?", (time.time() - days * 86400,)).fetchone()[0])
+
+    def ack(self, owner: str, version: str, name: str = ""):
+        with self.lock:
+            self.db.execute("INSERT OR REPLACE INTO ai_acks (owner, version, ts, name) VALUES (?, ?, ?, ?)", (owner, version, time.time(), name))
+            self.db.commit()
+
+    def has_ack(self, owner: str, version: str) -> bool:
+        with self.lock:
+            return self.db.execute("SELECT 1 FROM ai_acks WHERE owner = ? AND version = ?", (owner, version)).fetchone() is not None
+
+    def ack_count(self, version: str) -> int:
+        with self.lock:
+            return int(self.db.execute("SELECT COUNT(*) FROM ai_acks WHERE version = ?", (version,)).fetchone()[0])
+
+    def acks(self, version: str) -> list:
+        with self.lock:
+            rows = self.db.execute("SELECT name, ts FROM ai_acks WHERE version = ? ORDER BY ts DESC LIMIT 5000", (version,)).fetchall()
+        return [{"name": r[0], "date": time.strftime("%Y-%m-%d", time.localtime(r[1]))} for r in rows]
+
+    def add_event(self, kind: str, text: str, status: str = "", who: str = "") -> int:
+        with self.lock:
+            cur = self.db.execute("INSERT INTO events (ts, kind, text, status, who) VALUES (?, ?, ?, ?, ?)", (time.time(), kind, text[:2000], status, who[:120]))
+            self.db.commit()
+            return int(cur.lastrowid)
+
+    def events(self, limit: int = 100) -> list:
+        with self.lock:
+            rows = self.db.execute("SELECT id, ts, kind, text, status, who FROM events ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        return [{"id": r[0], "ts": r[1], "kind": r[2], "text": r[3], "status": r[4], "who": r[5]} for r in rows]
+
+    def set_event_status(self, event_id: int, status: str):
+        with self.lock:
+            self.db.execute("UPDATE events SET status = ? WHERE id = ?", (status[:40], int(event_id)))
+            self.db.commit()
+
+    def open_incidents(self) -> int:
+        with self.lock:
+            return int(self.db.execute("SELECT COUNT(*) FROM events WHERE kind IN ('hændelse', 'melding') AND status = 'åben'").fetchone()[0])
+
+    def totals(self, days: int = 30) -> dict:
+        out = {}
+        for r in self.stats(days):
+            t = out.setdefault(r["kind"], {"count": 0, "audio_minutes": 0.0, "errors": 0, "raw_fallbacks": 0})
+            t["count"] += r["count"]; t["audio_minutes"] = round(t["audio_minutes"] + r["audio_minutes"], 1)
+            t["errors"] += r["errors"]; t["raw_fallbacks"] += r["raw_fallbacks"]
+        return out
+
+    def quality(self, days: int = 30) -> dict:
+        """Andel fejl i alle kald og andel dikteringer, hvor værnet måtte bruge den rå tekst i stedet for modellens."""
+        t = self.totals(days)
+        calls = sum(v["count"] for v in t.values())
+        errors = sum(v["errors"] for v in t.values())
+        dict_n = sum(v["count"] for k, v in t.items() if k in ("dictation", "segment"))
+        fall = sum(v["raw_fallbacks"] for v in t.values())
+        return {"calls": calls, "error_rate": (errors / calls) if calls else 0.0, "fallback_rate": (fall / dict_n) if dict_n else 0.0}

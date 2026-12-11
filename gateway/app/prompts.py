@@ -1,5 +1,10 @@
 """Prompts til rensning, omskrivning og referat. Samme tekster som Talts egen server."""
 
+# Referater gengiver, hvad der blev sagt, og vurderer ikke mennesker (AI-forordningens artikel 5 og bilag III)
+GUARD = ("Du gengiver, hvad der blev sagt. Du vurderer aldrig de personer, der taler eller bliver omtalt: ingen bedømmelse, karakter "
+         "eller rangordning af deres evner, præstation, egnethed, troværdighed eller personlighed, og ingen slutninger om deres følelser, "
+         "sindstilstand eller helbred ud fra måden, de taler på. Har en deltager selv sagt en vurdering højt, gengives den som det, vedkommende sagde.")
+
 LANG = {"da": "dansk", "en": "engelsk", "de": "tysk", "sv": "svensk", "no": "norsk"}
 
 MODE_LINES = {
@@ -97,4 +102,5 @@ def condense_prompt(language: str) -> str:
         "Det der står uafklaret.",
         "",
         "Regler: Opfind intet. Står noget uklart i transskriptionen, så skriv det som uklart. Ingen fed skrift, ingen tabeller. Ingen indledning eller afslutning uden for opbygningen.",
+        GUARD,
     ])

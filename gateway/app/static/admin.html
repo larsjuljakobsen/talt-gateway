@@ -42,7 +42,7 @@
 <header><img id="hLogo" alt="" hidden><h1 id="hName">Styring</h1><span class="who" id="who"></span></header>
 <nav id="tabs">
   <button data-t="status" class="on">Status</button><button data-t="models">Modeller</button><button data-t="lang">Sprog og ordliste</button>
-  <button data-t="styles">Stilarter</button><button data-t="brand">Udseende</button><button data-t="stats">Statistik</button>
+  <button data-t="styles">Stilarter</button><button data-t="brand">Udseende</button><button data-t="stats">Statistik</button><button data-t="aiact">AI-forordningen</button>
 </nav>
 <main id="app"><div class="center" id="loading">Henter…</div>
 
@@ -92,6 +92,28 @@
 <section id="stats">
   <div class="card"><h2>Brug de seneste 30 dage</h2><p class="hint">Kun antal og varighed. Gatewayen gemmer aldrig lyd, tekst eller hvem der har dikteret.</p>
     <table><thead><tr><th>Dag</th><th>Type</th><th>Antal</th><th>Minutter lyd</th><th>Fejl</th><th>Rå tekst brugt</th><th>Gns. ms</th></tr></thead><tbody id="statRows"></tbody></table></div>
+</section>
+<section id="aiact">
+  <div class="card"><h2>Status på kravene</h2><p class="hint">Gatewayen opfylder selv det meste. Her ser I, hvad der er opfyldt, hvad der mangler noget fra jer, og hvad der er jeres eget ansvar. Baggrunden står i AI-FORORDNINGEN.md i kildekoden.</p>
+    <div id="aiSum" class="mono"></div><div id="aiItems"></div>
+    <p style="margin-top:14px"><button class="btn" id="aiCard">Hent AI-systemkort</button> <a href="/ai" target="_blank">Siden om AI og kontrol af tekst</a> · <a href="/vejledning" target="_blank">Vejledningen til brugerne</a></p></div>
+  <div class="card"><h2>Ansvar og tilsigtet brug</h2><p class="hint">Organisationens navn (under Udseende) og kontakten her står i AI-mærket og på siden /ai.</p>
+    <label>Kontakt for AI-systemet (funktion, mail eller telefon)</label><input type="text" data-k="governance.contact" placeholder="fx it-support@organisation.dk">
+    <label>Dokumentation for talemodellen (link eller sagsnummer)</label><input type="text" data-k="governance.stt_doc">
+    <label>Dokumentation for sprogmodellen (link eller sagsnummer)</label><input type="text" data-k="governance.llm_doc">
+    <p class="hint" id="aiPurpose" style="margin-top:14px"></p>
+    <button class="btn ghost" id="aiConfirm">Bekræft tilsigtet brug</button>
+    <p class="hint" style="margin-top:8px">Med bekræftelsen siger I: systemet bruges til diktering, rensning, omskrivning og referat. Det bruges ikke til at vurdere, score eller profilere personer, genkende følelser, identificere nogen på stemmen eller forberede afgørelser automatisk, og ingen optages uden at vide det.</p></div>
+  <div class="card"><h2>Mærkning og oplysning</h2><p class="hint">Alt er slået til fra start. Slå kun noget fra, hvis I opfylder kravet på anden måde, og notér hvorfor under Hændelser.</p>
+    <div class="chk"><label><input type="checkbox" data-k="ai_text_mark"> Usynligt mærke i referater (følger teksten, når den kopieres)</label>
+    <label><input type="checkbox" data-k="ai_visible_note"> Synlig linje under referater: "Skrevet af AI ud fra optagelsen"</label>
+    <label><input type="checkbox" data-k="ai_log"> Log med mærke-id og aftryk, så tekst kan genkendes på /ai (aldrig selve teksten)</label>
+    <label><input type="checkbox" data-k="ai_require_ack"> Brugeren skal kvittere for vejledningen, før systemet kan bruges</label>
+    <label><input type="checkbox" data-k="ai_ack_names"> Gem brugerens navn sammen med kvitteringen (ellers gemmes kun et aftryk af brugerens id)</label></div>
+    <div id="aiAcks" class="hint" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Hændelser og ændringer</h2><p class="hint">Meldinger fra brugerne om fejl i AI-tekst, hændelser I selv skriver ind, og alle ændringer af opsætningen. Kommer med på AI-systemkortet.</p>
+    <label>Ny hændelse</label><textarea id="aiNew" placeholder="Hvad skete der, hvornår, og hvad er gjort?"></textarea><button class="btn ghost" id="aiAdd" style="margin-top:8px">Gem hændelse</button>
+    <table style="margin-top:14px"><thead><tr><th>Tid</th><th>Type</th><th>Tekst</th><th>Hvem</th><th>Status</th></tr></thead><tbody id="aiEvents"></tbody></table></div>
 </section>
 <footer id="notice"></footer>
 </main>
@@ -144,6 +166,7 @@ const set = (o, k, v) => { const ps = k.split("."); let x = o; ps.slice(0, -1).f
 function fill() {
   document.querySelectorAll("[data-k]").forEach((el) => {
     const v = get(S, el.dataset.k);
+    if (el.type === "checkbox") { el.checked = !!v; return; }
     el.value = el.hasAttribute("data-json") ? (v && Object.keys(v).length ? JSON.stringify(v) : "") : (v ?? "");
   });
   $("#builtin").innerHTML = "";
@@ -183,6 +206,7 @@ document.addEventListener("input", (e) => {
   const el = e.target; if (!el.dataset || !el.dataset.k) return;
   let v = el.value;
   if (el.type === "number") v = Number(v);
+  if (el.type === "checkbox") v = el.checked;
   if (el.hasAttribute("data-json")) { try { v = v.trim() ? JSON.parse(v) : {}; el.style.borderColor = ""; } catch { el.style.borderColor = "#b3261e"; return; } }
   set(S, el.dataset.k, v); touch(); if (el.dataset.k.startsWith("branding")) brand();
 });
@@ -195,7 +219,7 @@ $("#logoFile").onchange = (e) => {
 $("#logoClear").onclick = () => { S.branding.logo_data_url = ""; brand(); touch(); };
 $("#save").onclick = async () => {
   $("#save").disabled = true; $("#msg").textContent = "Gemmer…";
-  try { const d = await api("/admin/api/settings", { method: "PUT", body: JSON.stringify(S) }); S = d.settings; fill(); dirty = false; $("#msg").textContent = "Gemt"; setTimeout(() => { if (!dirty) $("#bar").hidden = true; }, 1500); }
+  try { const d = await api("/admin/api/settings", { method: "PUT", body: JSON.stringify(S) }); S = d.settings; fill(); dirty = false; if ($("#aiact").classList.contains("on")) loadAi().catch(() => {}); $("#msg").textContent = "Gemt"; setTimeout(() => { if (!dirty) $("#bar").hidden = true; }, 1500); }
   catch (e) { $("#msg").textContent = e.message; }
   $("#save").disabled = false;
 };
@@ -218,7 +242,28 @@ document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
   document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
   document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === b.dataset.t));
   if (b.dataset.t === "stats") loadStats().catch((e) => alert(e.message));
+  if (b.dataset.t === "aiact") loadAi().catch((e) => alert(e.message));
 });
+// ---------- AI-forordningen ----------
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const STATE = { ok: ["Opfyldt", "#1b7f3b"], todo: ["Mangler", "#b3261e"], own: ["Jeres ansvar", "#6b6b6b"] };
+async function loadAi() {
+  const d = await api("/admin/api/compliance");
+  $("#aiSum").textContent = `${d.counts.ok} opfyldt · ${d.counts.todo} mangler · ${d.counts.own} er jeres eget ansvar`;
+  $("#aiItems").innerHTML = d.items.map((i) => `<div style="border-top:1px solid #e4e4e4;padding:10px 0"><b>${esc(i.title)}</b> <span style="color:${STATE[i.state][1]};font-weight:600">· ${STATE[i.state][0]}</span> <span style="color:var(--mute)">(${esc(i.article)})</span><br><span style="font-size:14px">${esc(i.text)}</span></div>`).join("");
+  const g = S.governance || {};
+  $("#aiPurpose").textContent = g.purpose_confirmed ? `Tilsigtet brug er bekræftet ${g.purpose_confirmed}${g.purpose_by ? " af " + g.purpose_by : ""}.` : "Tilsigtet brug er ikke bekræftet endnu.";
+  $("#aiAcks").textContent = `${d.acks} af ${d.active_users} aktive brugere har kvitteret for vejledningen (version ${d.guide_version}).` + (d.acks_list.length ? " Senest: " + d.acks_list.slice(0, 20).map((a) => `${a.name || "uden navn"} (${a.date})`).join(", ") : "");
+  $("#aiEvents").innerHTML = d.events.length ? d.events.map((e) => `<tr><td>${new Date(e.ts * 1000).toLocaleString("da-DK", { dateStyle: "short", timeStyle: "short" })}</td><td>${esc(e.kind)}</td><td>${esc(e.text)}</td><td>${esc(e.who)}</td><td>${e.status ? `${esc(e.status)} <button class="btn ghost" data-ev="${e.id}" data-to="${e.status === "åben" ? "lukket" : "åben"}">${e.status === "åben" ? "Luk" : "Åbn igen"}</button>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="5" style="color:var(--mute)">Ingen hændelser eller ændringer endnu</td></tr>`;
+  document.querySelectorAll("#aiEvents [data-ev]").forEach((b) => b.onclick = async () => { await api("/admin/api/events/" + b.dataset.ev, { method: "PUT", body: JSON.stringify({ status: b.dataset.to }) }); loadAi(); });
+}
+$("#aiConfirm").onclick = () => { S.governance = { ...(S.governance || {}), purpose_confirmed: new Date().toISOString().slice(0, 10), purpose_by: $("#who").textContent || "admin" }; touch(); $("#aiPurpose").textContent = "Bekræftet. Tryk Gem ændringer."; };
+$("#aiAdd").onclick = async () => { const t = $("#aiNew").value.trim(); if (!t) return; await api("/admin/api/events", { method: "POST", body: JSON.stringify({ text: t }) }); $("#aiNew").value = ""; loadAi(); };
+$("#aiCard").onclick = async () => {
+  const r = await fetch("/admin/api/compliance/card", { headers: token ? { Authorization: "Bearer " + token } : {} });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = "ai-systemkort.md"; a.click();
+};
 window.onbeforeunload = () => dirty ? "" : undefined;
 
 (async () => {

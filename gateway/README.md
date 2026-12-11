@@ -52,6 +52,9 @@ Kun brugere med rollen **Talt.Admin**.
 - **Stilarter:** slå de indbyggede til og fra, og lav organisationens egne (fx *Journalnotat*). Instruktionen fortæller modellen, hvordan teksten skal se ud.
 - **Udseende:** produktnavn, organisation, farver, logo og supporttekst. Appen henter det ved start.
 - **Statistik:** antal, minutter lyd, fejl og svartid pr. dag. Ingen indhold og ingen brugere.
+- **AI-forordningen:** status på hvert krav, ansvar og tilsigtet brug, mærkning, kvitteringer for vejledningen, hændelser og ændringslog, og AI-systemkortet til jeres oversigt over AI-systemer.
+
+Uden login: `/ai` (sådan bruges AI, og kontrol af om en tekst er skrevet af AI i systemet) og `/vejledning` (vejledningen til brugerne).
 
 ## API
 
@@ -65,15 +68,19 @@ Samme handlinger som Talts egen server, så appen kun skal have en anden adresse
 | `POST /api?a=stt&sid=<uuid>&seq=0&lang=da&spoken=` | én bid lyd af en lang diktering | `{text, spoken}` (rå tekst) |
 | `POST /api?a=finish` | `{sid, text, mode, spoken, vocab, instruction, selection}` | `{text}` (renset samlet) |
 | `POST /api?a=rewrite` | `{text, instruction, lang}` | `{text}` |
-| `POST /api?a=condense` | `{text, title, lang}` | `{text}` (referat) |
+| `POST /api?a=condense` | `{text, title, lang}` | `{text}` (referat med AI-mærke) |
+| `POST /api?a=ack` | `{}` | brugeren kvitterer for vejledningen |
+| `POST /api?a=report` | `{category, text}` | brugeren melder en fejl i AI-tekst |
+| `GET /api/ai/info` (uden login) | | system, organisation, offentlig nøgle, modeller |
+| `POST /api/ai/verify` (uden login) | `{ids, hashes, mark}` | mærker fundet i loggen, og om et signeret mærke er ægte |
 
 `mode` er en af stilarterne fra `/api/config`: `normal`, `casual`, `formal`, `mail`, `notes`, `prompt`, `verbatim`, organisationens egne `custom:<id>`, eller `custom` med brugerens egen stil i headeren `x-talt-instruction` (base64). Brugerens egen ordliste sendes i `x-talt-vocab` (base64).
 
 Lange dikteringer sendes i bidder til `stt`, mens brugeren taler, og renses samlet i `finish`, når brugeren er færdig. Så kommer teksten hurtigt, også efter flere minutters tale. Bidderne er bundet til den bruger, der sendte dem.
 
-Alle svar med tekst har feltet `ai` med `kind` (`transcription`, `cleanup`, `rewrite` eller `summary`) og `generated`, som er `true`, når sprogmodellen har skrevet teksten om. Det er den maskinlæsbare mærkning efter AI-forordningens artikel 50, se [AI-FORORDNINGEN.md](../AI-FORORDNINGEN.md). `GET /api/config` har `ai_notice`, som appen viser brugeren.
+Alle svar med tekst har feltet `ai` med `system`, `provider`, `kind` og `generated`. Har sprogmodellen skrevet teksten (`rewrite`, `restyle`, `summary`), er `generated` sand, og feltet har også `id`, `created`, `model` og et signeret `mark`. Referater bærer desuden et usynligt mærke i teksten og en synlig linje til sidst. Det er mærkningen efter AI-forordningens artikel 50, se [AI-FORORDNINGEN.md](../AI-FORORDNINGEN.md). `GET /api/config` har `ai_notice`, som appen viser brugeren, og `ai` med vejledningens version og om brugeren har kvitteret.
 
-Fejl har formen `{error, code}`: `auth` (401), `role` (403), `bad_chunk` (400), `too_long` (413), `backend` (502).
+Fejl har formen `{error, code}`: `auth` (401), `role` (403), `bad_chunk` (400), `too_long` (413), `ack_required` (428, når organisationen kræver kvittering for vejledningen), `rate` (429), `backend` (502).
 
 Interaktiv dokumentation: `/api/docs`.
 

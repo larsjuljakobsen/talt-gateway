@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI i dette system</title>
+<style>
+  :root { --p:#1F4E79; --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --ink:#1c2330; --mute:#667085; }
+  * { box-sizing:border-box; } body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--p); color:#fff; padding:16px 24px; } header h1 { font-size:20px; margin:0; font-weight:600; }
+  main { max-width:820px; margin:0 auto; padding:24px; } .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin:0 0 18px; }
+  h2 { font-size:18px; margin:0 0 8px; } p, li { margin:8px 0; } table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:8px 10px; border-top:1px solid var(--line); vertical-align:top; }
+  textarea { width:100%; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; } button { font:inherit; padding:9px 16px; border:0; border-radius:8px; background:var(--p); color:#fff; cursor:pointer; }
+  .aicheck-row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:10px 0; } .aicheck-note, .mute { color:var(--mute); font-size:14px; }
+  .aicheck-out p { padding:10px 14px; border-radius:8px; background:#eef1f5; } .aicheck-out p.ok { background:#e6f4ea; } .aicheck-out p.bad { background:#fdecea; }
+  code { background:#eef1f5; padding:1px 5px; border-radius:4px; word-break:break-all; } footer { color:var(--mute); font-size:13px; text-align:center; padding:8px 24px 30px; }
+</style></head><body>
+<header><h1 id="name">AI i dette system</h1></header>
+<main>
+<div class="card"><h2>Dette system bruger kunstig intelligens (AI)</h2>
+<p id="who">Systemet laver tale om til tekst.</p>
+<table>
+<tr><th>Det gør systemet</th><th>Er teksten skrevet af AI?</th></tr>
+<tr><td>Skriver det ned, du siger, og renser det sprogligt (fyldord, tegn, afsnit)</td><td>Nej. Ordene er dine egne. Teksten mærkes ikke som AI-skabt, men læs den igennem: AI kan høre forkert.</td></tr>
+<tr><td>Skriver en markeret tekst om efter din instruktion, eller skriver din diktering om i en særlig stil</td><td>Ja. Svaret er mærket som AI-skabt i systemet og kan genkendes nedenfor.</td></tr>
+<tr><td>Laver referat af en længere tekst</td><td>Ja. Referatet slutter med en synlig linje om, at det er skrevet af AI, og bærer et usynligt mærke, som følger teksten, når den kopieres.</td></tr>
+</table>
+<p>Systemet vurderer ikke personer, genkender ikke følelser og kender ikke stemmer fra hinanden. Det træffer ingen afgørelser. Den, der bruger teksten, har læst den og står inde for den.</p>
+<p><a href="/vejledning">Vejledning til brugerne</a></p></div>
+
+<div class="card"><h2>Er denne tekst skrevet af AI i systemet?</h2>
+<p>Sæt en tekst ind, eller vælg en fil. Du får at vide, om den bærer systemets AI-mærke, eller om den kan genkendes i loggen.</p>
+<div id="aicheck" data-verify="/api/ai/verify"></div></div>
+
+<div class="card"><h2>Sådan er teksten mærket</h2>
+<p>Mærkningen følger AI-forordningens artikel 50, stk. 2, og har tre lag:</p>
+<ol><li><b>Usynligt mærke i teksten.</b> Tegn uden bredde sidst på nogle linjer. De ses ikke, men følger med, når teksten kopieres.</li>
+<li><b>Signeret mærke.</b> Hvert svar fra systemet har feltet <code>ai</code> med et mærke, der er signeret med systemets nøgle (Ed25519). Programmer, der henter tekst gennem API'et, kan gemme det sammen med teksten.</li>
+<li><b>Aftryk i loggen.</b> Systemet gemmer mærkets id, typen, modellen, tidspunktet og et aftryk (hashværdier) af teksten. Selve teksten og brugeren gemmes ikke.</li></ol>
+<p class="mute">Offentlig nøgle: <code id="key"></code><br>Modeller: <span id="models"></span><br><span id="built"></span></p></div>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="/ai/aicheck.js"></script>
+<script>
+fetch("/api/ai/info").then((r) => r.json()).then((d) => {
+  document.getElementById("name").textContent = "AI i " + d.system; document.title = "AI i " + d.system;
+  document.getElementById("who").textContent = d.system + " laver tale om til tekst med en talemodel og en sprogmodel. " + (d.provider && d.provider !== "Ikke oplyst" ? d.provider + " står for systemet." : "") + (d.contact ? " Kontakt: " + d.contact + "." : "");
+  document.getElementById("key").textContent = d.public_key; document.getElementById("models").textContent = "tale til tekst: " + d.models.stt + ", sprogmodel: " + d.models.llm;
+  document.getElementById("built").textContent = d.built_on + " · Talt Gateway " + d.version; document.getElementById("foot").textContent = d.built_on;
+}).catch(() => {});
+</script>
+</body></html>

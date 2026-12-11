@@ -13,7 +13,7 @@ Gratis for offentlige myndigheder og offentlige virksomheder i EU og EØS under 
 | **Ændre og dele** | Berettigede må ændre Talt, kalde deres tilpassede udgave, hvad de vil, og give den videre til andre berettigede. Retten er varig. |
 | **Leverandører** | Må installere, drive og tilpasse Talt for berettigede, også som hostet tjeneste for flere, og tage betaling for arbejde og drift. |
 | **Ikke tilladt** | At sælge Talt, tage betaling for selve softwaren eller bygge den ind i produkter og tjenester til andre end berettigede. Det kræver en kommerciel licens: kontakt@digitalviden.nu |
-| **AI-forordningen** | Organisationen er idriftsætter og giver brugerne [vejledningen](docs/til-brugerne.md). Se [AI-FORORDNINGEN.md](AI-FORORDNINGEN.md). |
+| **AI-forordningen** | Kravene er bygget ind: mærkning af AI-skabt tekst, oplysning til brugeren, kontrol af tekst og en styringsside med status. Med jeres eget navn på appen kan I blive udbyder af jeres udgave. Se [AI-FORORDNINGEN.md](AI-FORORDNINGEN.md). |
 | **Ansvar** | Den organisation, der tager Talt i brug, overtager ansvaret for den i sin egen drift: sikkerhed, modeller, personoplysninger og kontrol af den tekst, Talt danner. |
 
 Talt er ikke open source. Kildekoden er tilgængelig på vilkårene i [licensen](LICENSE), som er den tekst, der gælder.
@@ -59,10 +59,16 @@ Mere i [gateway/README.md](gateway/README.md).
 
 ## AI-forordningen
 
-Talt er et AI-system med begrænset risiko efter EU's AI-forordning. DigitalViden er udbyder, og organisationen, der tager Talt i brug, er idriftsætter. Appen fortæller brugeren, at teksten er lavet med AI og skal læses igennem, og gatewayen mærker sine svar maskinlæsbart.
+Talt er et AI-system med begrænset risiko efter EU's AI-forordning. Kravene er bygget ind i gatewayen, så den, der driver den, opfylder dem uden selv at bygge noget:
 
-- [Talt og EU's AI-forordning](AI-FORORDNINGEN.md): klassificering, hvad vi har gjort, og tjekliste til jer.
-- [Sådan bruger du Talt](docs/til-brugerne.md): vejledningen, I giver brugerne. Den dækker kravet om AI-færdigheder.
+- **Mærkning.** Tekst, en sprogmodel har skrevet (omskrivning, egne stilarter, referat), mærkes af sig selv: et usynligt mærke i referater, et signeret mærke i alle svar og et aftryk i en log. Tale, der kun er skrevet ned og renset, er brugerens egne ord og mærkes ikke.
+- **Oplysning.** Appen fortæller ved første brug, at det er AI, og brugeren kvitterer for vejledningen. Referater slutter med en synlig linje.
+- **Kontrol.** På gatewayens side `/ai` kan alle tjekke, om en tekst er skrevet af AI i systemet. Teksten forlader ikke browseren.
+- **Værn.** Referater gengiver, hvad der blev sagt, og vurderer ikke personer. Egne stilarter, der beder om vurderinger, giver en advarsel.
+- **Styring.** Fanen *AI-forordningen* i styringsmodulet viser status på hvert krav, kvitteringer, kvalitet, hændelser og ændringer, og danner et AI-systemkort til jeres oversigt over AI-systemer.
+
+- [Talt og EU's AI-forordning](AI-FORORDNINGEN.md): roller, klassificering, mærkningens format og tjekliste til jer.
+- [Sådan bruger du Talt](docs/til-brugerne.md): vejledningen til brugerne. Den vises også i appen og dækker kravet om AI-færdigheder.
 
 ## Opdateringer
 

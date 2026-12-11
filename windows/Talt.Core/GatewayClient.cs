@@ -37,13 +37,25 @@ public sealed class StyleInfo
     [JsonPropertyName("name")] public string Name { get; set; } = "";
 }
 
+/// <summary>AI-forordningen: vejledningen til brugerne (artikel 4) og om brugeren har kvitteret for den.</summary>
+public sealed class AiConfig
+{
+    [JsonPropertyName("guide_version")] public string GuideVersion { get; set; } = "";
+    [JsonPropertyName("guide_url")] public string GuideUrl { get; set; } = "/vejledning";
+    [JsonPropertyName("info_url")] public string InfoUrl { get; set; } = "/ai";
+    [JsonPropertyName("acknowledged")] public bool Acknowledged { get; set; }
+    [JsonPropertyName("require_ack")] public bool RequireAck { get; set; }
+}
+
 public sealed class ClientConfig
 {
     [JsonPropertyName("version")] public string Version { get; set; } = "";
     [JsonPropertyName("notice")] public string Notice { get; set; } = "Bygget på Talt fra DigitalViden ApS";
     /// <summary>AI-forordningens artikel 50: brugeren skal vide, at det er AI.</summary>
     [JsonPropertyName("ai_notice")] public string AiNotice { get; set; } = DefaultAiNotice;
-    public const string DefaultAiNotice = "Talt bruger kunstig intelligens (AI) til at lave tale om til tekst og rense den sprogligt. Læs altid teksten igennem, før du bruger den. Du har ansvaret for teksten.";
+    public const string DefaultAiNotice = "Talt bruger kunstig intelligens (AI) til at lave tale om til tekst og rense den sprogligt. Omskrivninger og referater er skrevet af en sprogmodel og mærket som AI. Læs altid teksten igennem, før du bruger den. Du har ansvaret for teksten.";
+    /// <summary>Mangler på ældre gateways. Så vises oplysningen kun under Om.</summary>
+    [JsonPropertyName("ai")] public AiConfig? Ai { get; set; }
     [JsonPropertyName("branding")] public Branding Branding { get; set; } = new();
     [JsonPropertyName("styles")] public List<StyleInfo> Styles { get; set; } = new();
     [JsonPropertyName("default_language")] public string DefaultLanguage { get; set; } = "da";
@@ -82,6 +94,21 @@ public sealed class GatewayClient
         using var req = new HttpRequestMessage(HttpMethod.Get, new Uri(BaseUrl, "api/config"));
         var d = await SendAsync(req, ct);
         return d.Deserialize<ClientConfig>(Json) ?? new ClientConfig();
+    }
+
+    /// <summary>Brugeren kvitterer for at have læst vejledningen.</summary>
+    public async Task AckAsync(CancellationToken ct = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, new Uri(BaseUrl, "api?a=ack")) { Content = JsonContent.Create(new Dictionary<string, string?>()) };
+        await SendAsync(req, ct);
+    }
+
+    /// <summary>Brugeren melder en fejl i tekst, modellen har skrevet. Kun det, brugeren selv skriver, sendes.</summary>
+    public async Task ReportAsync(string category, string text, CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, string?> { ["category"] = category, ["text"] = text };
+        using var req = new HttpRequestMessage(HttpMethod.Post, new Uri(BaseUrl, "api?a=report")) { Content = JsonContent.Create(body) };
+        await SendAsync(req, ct);
     }
 
     static string B64(string s) => Convert.ToBase64String(Encoding.UTF8.GetBytes(s));

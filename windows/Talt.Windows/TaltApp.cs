@@ -41,6 +41,7 @@ public sealed class TaltApp : System.Windows.Application
     bool _accepting, _busy;
     string _lastText = "";
     SettingsWindow? _settingsWindow;
+    bool _guideShown;
 
     public AppSettings Settings { get; private set; } = AppSettings.Load();
     public Policy Policy { get; private set; } = Policy.Read();
@@ -140,6 +141,7 @@ public sealed class TaltApp : System.Windows.Application
             _overlay.SetAccent(ParseColor(b.AccentColor, MColor.FromRgb(232, 163, 61)));
             StatusText = $"Forbundet til {new Uri(url).Host}" + (_auth.NoLogin ? " (uden login)" : _auth.UserName.Length > 0 ? $" som {_auth.UserName}" : "");
             Log.Write("forbundet");
+            await EnsureGuideAsync();
             if (!Settings.Onboarded && !_background)
             {
                 Settings.Onboarded = true; Settings.Save();
@@ -150,6 +152,62 @@ public sealed class TaltApp : System.Windows.Application
         catch (Exception ex) { StatusText = "Kan ikke forbinde: " + ex.Message; Log.Write("forbind: " + ex.GetType().Name); }
         BuildMenu();
         _settingsWindow?.Dispatcher.Invoke(() => { if (_settingsWindow.IsVisible) _settingsWindow.Load(); });
+    }
+
+    /// <summary>AI-forordningen: første gang, og når vejledningen er ny, får brugeren at vide, at det er AI, og kvitterer for vejledningen.
+    /// Starter appen i baggrunden med Windows, venter beskeden til brugeren selv åbner appen, medmindre organisationen kræver kvittering.</summary>
+    async Task EnsureGuideAsync()
+    {
+        var ai = Config?.Ai;
+        if (ai is null || ai.Acknowledged || Client is null || _guideShown) return;
+        if (_background && !ai.RequireAck) return;
+        _guideShown = true;
+        var text = (Config?.AiNotice ?? ClientConfig.DefaultAiNotice)
+            + "\n\nVejledningen fortæller, hvad du skal tjekke i teksten, og hvad systemet ikke må bruges til."
+            + "\n\nJa: åbn vejledningen nu.\nNej: jeg har læst den.";
+        var answer = MessageBox.Show(text, (Config?.Branding.ProductName ?? "Talt") + " bruger AI", MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
+        if (answer == MessageBoxResult.Cancel) { _guideShown = false; return; }
+        if (answer == MessageBoxResult.Yes) OpenGatewayPage(ai.GuideUrl);
+        try { await Client.AckAsync(); ai.Acknowledged = true; Log.Write("vejledning kvitteret"); }
+        catch (Exception ex) { _guideShown = false; Log.Write("kvittering: " + ex.GetType().Name); }
+    }
+
+    void OpenGatewayPage(string path)
+    {
+        if (Client is null) return;
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(new Uri(Client.BaseUrl, path.TrimStart('/')).ToString()) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Write("kunne ikke åbne siden: " + ex.GetType().Name); }
+    }
+
+    /// <summary>Et lille vindue, hvor brugeren kan melde en fejl i tekst, modellen har skrevet. Meldingen går til organisationens egen gateway.</summary>
+    void ReportAiError()
+    {
+        if (Client is null) return;
+        var box = new System.Windows.Controls.TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 120, Margin = new Thickness(0, 10, 0, 10) };
+        var send = new System.Windows.Controls.Button { Content = "Send", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Right };
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Text = "Beskriv fejlen: hvad stod der, og hvad skulle der have stået? Skriv ikke fortrolige oplysninger. Lyd og tekst sendes ikke med.",
+        });
+        panel.Children.Add(box);
+        panel.Children.Add(send);
+        var w = new Window
+        {
+            Title = "Meld fejl i AI-tekst", Content = panel, Width = 460, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.NoResize,
+        };
+        send.Click += async (_, _) =>
+        {
+            var text = box.Text.Trim();
+            if (text.Length == 0 || Client is null) return;
+            send.IsEnabled = false;
+            try { await Client.ReportAsync("fejl i tekst", text); w.Close(); }
+            catch (Exception ex) { send.IsEnabled = true; Log.Write("melding: " + ex.GetType().Name); MessageBox.Show("Meldingen kunne ikke sendes. Prøv igen.", w.Title); }
+        };
+        w.Show();
+        w.Activate();
     }
 
     string HotkeyName() => (Policy.Hotkey ?? Settings.Hotkey) switch
@@ -204,6 +262,14 @@ public sealed class TaltApp : System.Windows.Application
         again.Click += async (_, _) => { await Task.Delay(300); await Paster.PasteAsync(_lastText); };
         m.Items.Add(again);
         m.Items.Add(new Forms.ToolStripSeparator());
+        if (Client != null && Config?.Ai is { } ai)
+        {
+            var about = new Forms.ToolStripMenuItem("AI i " + name);
+            about.DropDownItems.Add("Vejledning", null, (_, _) => OpenGatewayPage(ai.GuideUrl));
+            about.DropDownItems.Add("Sådan bruges AI, og tjek en tekst", null, (_, _) => OpenGatewayPage(ai.InfoUrl));
+            about.DropDownItems.Add("Meld fejl i AI-tekst…", null, (_, _) => ReportAiError());
+            m.Items.Add(about);
+        }
         m.Items.Add("Indstillinger…", null, (_, _) => ShowSettings());
         if (Client is null && GatewayUrl.Length > 0) m.Items.Add("Forbind igen", null, (_, _) => _ = ConnectAsync(true));
         if (!_auth.NoLogin && Client != null) m.Items.Add("Log ud", null, async (_, _) => { await _auth.SignOutAsync(); Client = null; StatusText = "Logget ud"; BuildMenu(); });
@@ -303,6 +369,8 @@ public sealed class TaltApp : System.Windows.Application
             _overlay.Message(ex.Code == "auth" ? "Log ind igen via Talt i proceslinjen" : ex.Message);
             Sounds.Error();
             if (ex.Code == "auth") { Client = null; StatusText = "Log ind igen"; }
+            // Organisationen kræver, at vejledningen er læst: vis den, og lad brugeren kvittere
+            if (ex.Code == "ack_required") { _guideShown = false; await EnsureGuideAsync(); }
         }
         catch (Exception ex)
         {

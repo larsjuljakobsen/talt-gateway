@@ -101,6 +101,41 @@ public class CoreTests
         Assert.NotNull(rw);
     }
 
+    sealed class FakeGateway : System.Net.Http.HttpMessageHandler
+    {
+        public readonly List<string> Calls = new();
+        public bool Acked;
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage req, System.Threading.CancellationToken ct)
+        {
+            var path = req.RequestUri!.PathAndQuery;
+            Calls.Add(path);
+            if (path.Contains("a=ack")) Acked = true;
+            var json = path.StartsWith("/api/config")
+                ? "{\"ok\":true,\"ai_notice\":\"Bruger AI\",\"ai\":{\"guide_version\":\"2026-12\",\"guide_url\":\"/vejledning\",\"info_url\":\"/ai\",\"acknowledged\":" + (Acked ? "true" : "false") + ",\"require_ack\":true}}"
+                : "{\"ok\":true}";
+            return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new System.Net.Http.StringContent(json, System.Text.Encoding.UTF8, "application/json") });
+        }
+    }
+
+    [Fact]
+    public async Task GuideIsAcknowledgedAndErrorsCanBeReported()
+    {
+        var fake = new FakeGateway();
+        var gw = new GatewayClient("http://gateway.test", _ => Task.FromResult<string?>(null), fake);
+        var c = await gw.GetConfigAsync();
+        Assert.NotNull(c.Ai);
+        Assert.False(c.Ai!.Acknowledged);
+        Assert.True(c.Ai.RequireAck);
+        Assert.Equal("/vejledning", c.Ai.GuideUrl);
+        await gw.AckAsync();
+        await gw.ReportAsync("fejl i tekst", "Referatet nævnte en beslutning, der ikke blev truffet.");
+        Assert.True((await gw.GetConfigAsync()).Ai!.Acknowledged);
+        Assert.Contains(fake.Calls, p => p.Contains("a=ack"));
+        Assert.Contains(fake.Calls, p => p.Contains("a=report"));
+        // En ældre gateway uden feltet ai giver ingen fejl
+        Assert.Null(System.Text.Json.JsonSerializer.Deserialize<ClientConfig>("{\"ok\":true}")!.Ai);
+    }
+
     [Fact]
     public async Task GatewayErrorsAreTyped()
     {
